@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ThyroidSymptomCheck">
+        <activity
+            android:name=".UI.activity.MedicineActivity"
+            android:exported="false" />
+        <activity
+            android:name=".UI.activity.LabResultActivity"
+            android:exported="false" />
+        <activity
+            android:name=".UI.activity.HistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".UI.activity.SymptomsActivity"
+            android:exported="false"
+            android:label="@string/title_activity_symptom"
+            android:theme="@style/Theme.ThyroidSymptomCheck" />
+        <activity
+            android:name=".UI.activity.RegisterActivity"
+            android:exported="false" />
+        <activity
+            android:name=".UI.activity.RecommendationActivity"
+            android:exported="false" />
+        <activity android:name=".UI.activity.ProfileActivity"
+            android:exported="false"/>
+        <activity
+            android:name=".UI.activity.HomeActivity"
+            android:exported="false"
+            android:label="@string/title_activity_home"
+            android:theme="@style/Theme.ThyroidSymptomCheck" />
+        <activity
+            android:name=".UI.activity.LoginActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+
+        </activity>
+    </application>
+
+</manifest>

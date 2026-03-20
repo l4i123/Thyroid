@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ThyroidSymptomCheck</string>
+    <string name="title_activity_home">HomeActivity</string>
+    <string name="title_activity_symptom">SymptomActivity</string>
+</resources>
