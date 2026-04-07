@@ -38,7 +38,7 @@ public class LabRepository {
         this.medLabEffectDao = db.medLabEffectDao();
         this.referentResultDao = db.referentResultDao();
 
-    }
+    }/*
     public long insertLabParameter(LabParameter parameter){
         return labParameterDao.insertLabParameter(parameter);
     }
@@ -47,7 +47,7 @@ public class LabRepository {
    }
     public int deleteLabParameter(LabParameter parameter){
         return labParameterDao.deleteLabParameter(parameter);
-    }
+    }*/
     public List<LabParameter> getAllParameters(){
         return labParameterDao.getAllParameters();
     }// да излизат всички като списък
@@ -80,15 +80,9 @@ public class LabRepository {
     public List<LabResultWithParameter> getLabResultsWithDetails(int userId){
         return labResultDao.getLabResultsWithDetails(userId);
     }
-    public long insertReferentResult(ReferentResult result){
-        return referentResultDao.insertReferentResult(result);
-    }
-    public int updateReferentResult(ReferentResult result){
-        return referentResultDao.updateReferentResult(result);
-    }
-    public int deleteReferentResult(ReferentResult result){
-        return referentResultDao.deleteReferentResult(result);
-    }
+
+
+
 
 
 

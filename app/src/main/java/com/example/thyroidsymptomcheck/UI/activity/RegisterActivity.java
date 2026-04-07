@@ -7,23 +7,34 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.thyroidsymptomcheck.R;
-import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
 import com.example.thyroidsymptomcheck.data.database.AppDatabase;
+import com.example.thyroidsymptomcheck.data.entities.User;
+
+
+
+import android.os.Bundle;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
+
+import com.example.thyroidsymptomcheck.R;
+import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
 import com.example.thyroidsymptomcheck.data.entities.User;
 
 public class RegisterActivity extends AppCompatActivity {
 
-    private EditText etEmail, etPassword,etGender, etConfirm, etName, etAge;
+    private EditText etEmail, etPassword, etGender, etConfirm, etName, etAge;
     private UserViewModel userViewModel;
-    private AppDatabase db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_register);
 
-        db = AppDatabase.getInstance(this);
-        userViewModel = new UserViewModel(db);
+        // Инициализация чрез ViewModelProvider
+        userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
@@ -35,57 +46,50 @@ public class RegisterActivity extends AppCompatActivity {
         findViewById(R.id.btnRegister).setOnClickListener(v -> register());
     }
 
-   /* private void register() {
+    private void register() {
         String email = etEmail.getText().toString().trim();
         String pass = etPassword.getText().toString().trim();
         String confirm = etConfirm.getText().toString().trim();
+        String name = etName.getText().toString().trim();
+        String ageStr = etAge.getText().toString().trim();
+        String gender = etGender.getText().toString().trim();
+
+        if (email.isEmpty() || pass.isEmpty() || name.isEmpty() || ageStr.isEmpty()) {
+            Toast.makeText(this, "Моля, попълнете всички полета", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         if (!pass.equals(confirm)) {
             Toast.makeText(this, "Паролите не съвпадат", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        User existing = userViewModel.getUserByEmail(email);
-        if (existing != null) {
-            Toast.makeText(this, "Този email вече е регистриран", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        // Асинхронна проверка дали имейлът вече съществува
+        userViewModel.getUserByEmail(email).observe(this, existingUser -> {
+            if (existingUser != null) {
+                Toast.makeText(this, "Този email вече е регистриран", Toast.LENGTH_SHORT).show();
+            } else {
+                // Създаваме новия потребител само ако не съществува такъв
+                User user = new User();
+                user.email = email;
+                user.password = pass;
 
-        User user = new User();
-        user.email = email;
-        user.password = pass;
-        user.age = Integer.parseInt(etAge.getText().toString().trim());
+                user.age = Integer.parseInt(ageStr);
+                user.gender = gender;
 
-        userViewModel.insertUser(user);
+                // Записваме асинхронно
+                userViewModel.insertUser(user, () -> {
+                    // Този код се изпълнява след успешния запис
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "Успешна регистрация!", Toast.LENGTH_SHORT).show();
+                        finish();
+                    });
+                });
+            }
 
-        Toast.makeText(this, "Успешна регистрация!", Toast.LENGTH_SHORT).show();
-        finish();
-    }*/private void register() {
-       String email = etEmail.getText().toString().trim();
-       String pass = etPassword.getText().toString().trim();
-       String confirm = etConfirm.getText().toString().trim();
-
-       if (!pass.equals(confirm)) {
-           Toast.makeText(this, "Паролите не съвпадат", Toast.LENGTH_SHORT).show();
-           return;
-       }
-
-       User existing = userViewModel.getUserByEmail(email);
-       if (existing != null) {
-           Toast.makeText(this, "Този email вече е регистриран", Toast.LENGTH_SHORT).show();
-           return;
-       }
-
-       User user = new User();
-       user.email = email;
-       user.password = pass;
-       user.age = Integer.parseInt(etAge.getText().toString().trim());
-       user.gender = etGender.getText().toString().trim();   // ← ТОВА ЛИПСВАШЕ
-
-       userViewModel.insertUser(user);
-
-       Toast.makeText(this, "Успешна регистрация!", Toast.LENGTH_SHORT).show();
-       finish();
-   }
-
+            // Важно: Преставаме да наблюдаваме след първия резултат,
+            // за да не се задейства отново при самия запис.
+            userViewModel.getUserByEmail(email).removeObservers(this);
+        });
+    }
 }

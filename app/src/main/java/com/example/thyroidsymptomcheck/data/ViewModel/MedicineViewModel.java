@@ -1,61 +1,59 @@
 package com.example.thyroidsymptomcheck.data.ViewModel;
 
-import androidx.lifecycle.ViewModel;
+import android.app.Application;
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 import com.example.thyroidsymptomcheck.data.database.AppDatabase;
-import com.example.thyroidsymptomcheck.data.dto.MedicineSideEffect;
-
-import com.example.thyroidsymptomcheck.data.entities.MedLabEffect;
-import com.example.thyroidsymptomcheck.data.entities.MedSymptom;
 import com.example.thyroidsymptomcheck.data.entities.Medicine;
 import com.example.thyroidsymptomcheck.data.repository.MedicineRepository;
 
-import com.example.thyroidsymptomcheck.data.dao.MedicineDao;
-
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-public class MedicineViewModel extends ViewModel {
-
+public class MedicineViewModel extends AndroidViewModel {
     private final MedicineRepository repo;
+    private final ExecutorService executorService = Executors.newFixedThreadPool(2);
+    private final MutableLiveData<List<Medicine>> allMedicines = new MutableLiveData<>();
 
-    public MedicineViewModel(AppDatabase db) { //взима моята Room база
-        repo = new MedicineRepository(db);// получава достъп до базата
-    }
-
-    public long insertMedicine(Medicine medicine){
-        return repo.insertMedicine(medicine);
-    }
-
-    public int updateMedicine(Medicine medicine){
-        return repo.updateMedicine(medicine);
+    public MedicineViewModel(@NonNull Application application) {
+        super(application);
+        AppDatabase db = AppDatabase.getInstance(application);
+        repo = new MedicineRepository(db);
+        refreshMedicines();
     }
 
-    public int deleteMedicine(Medicine medicine){
-        return repo.deleteMedicine(medicine);
-    }
-    public List<Medicine> getAllMedicines() {
-        return repo.searchMedicinesByName();
-    }//върти всички от базата
-
-    public Medicine getMedicine(int id) {
-        return repo.getMedicine(id);
-    }//ще върне точно от базата на точно ид
-    public List<Medicine> searchMedicinesByName(String keyword){
-        return repo.searchMedicinesByName(keyword);
+    public LiveData<List<Medicine>> getAllMedicines() {
+        return allMedicines;
     }
 
-    public List<MedicineSideEffect> getSideEffectsForMedicine(int medId){
-        return repo.getSideEffectsForMedicine(medId);
+    public void refreshMedicines() {
+        executorService.execute(() -> {
+            allMedicines.postValue(repo.searchMedicinesByName());
+        });
     }
 
-    public List<MedLabEffect> getMedicinesAffectingParameter(int paramId){
-        return repo.getMedicinesAffectingParameter(paramId);
-    }
-    public List<MedSymptom> getMedicinesForSymptom(int symptomId){
-        return repo.getMedicinesForSymptom(symptomId);
-    }
-    public List<Medicine> getAll() {
-        return repo.getAllMedicines();
+    public void insertMedicine(Medicine m) {
+        executorService.execute(() -> {
+            repo.insertMedicine(m);
+            refreshMedicines();
+        });
     }
 
+    public void updateMedicine(Medicine m) {
+        executorService.execute(() -> {
+            repo.updateMedicine(m);
+            refreshMedicines();
+        });
+    }
+
+    public void deleteMedicine(Medicine m) {
+        executorService.execute(() -> {
+            repo.deleteMedicine(m);
+            refreshMedicines();
+        });
+    }
 }

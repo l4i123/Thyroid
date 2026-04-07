@@ -1,14 +1,13 @@
 package com.example.thyroidsymptomcheck.data.repository;
 
-import androidx.room.Delete;
-import androidx.room.Insert;
-import androidx.room.Update;
+import androidx.lifecycle.LiveData;
 
 import com.example.thyroidsymptomcheck.data.dao.ReferentResultDao;
 import com.example.thyroidsymptomcheck.data.dao.UserDao;
 import com.example.thyroidsymptomcheck.data.dao.UserSymptomDao;
 import com.example.thyroidsymptomcheck.data.dao.UserMedDao;
 import com.example.thyroidsymptomcheck.data.dao.LabResultDao;
+import com.example.thyroidsymptomcheck.data.dao.SymptomLabLinkDao;
 
 import com.example.thyroidsymptomcheck.data.database.AppDatabase;
 
@@ -17,6 +16,8 @@ import com.example.thyroidsymptomcheck.data.dto.UserMedWithDetails;
 import com.example.thyroidsymptomcheck.data.dto.UserSymptomWithDetails;
 import com.example.thyroidsymptomcheck.data.entities.LabResult;
 import com.example.thyroidsymptomcheck.data.entities.ReferentResult;
+import com.example.thyroidsymptomcheck.data.entities.Symptom;
+import com.example.thyroidsymptomcheck.data.entities.SymptomLabLink;
 import com.example.thyroidsymptomcheck.data.entities.User;
 import com.example.thyroidsymptomcheck.data.entities.UserMed;
 import com.example.thyroidsymptomcheck.data.entities.UserSymptom;
@@ -29,6 +30,7 @@ public class UserRepository {
     private final UserMedDao userMedDao;
     private final LabResultDao labResultDao;
     private final ReferentResultDao referentResultDao;
+    private final SymptomLabLinkDao symptomLabLinkDao;
 
     public UserRepository(AppDatabase db) {
         this.userDao = db.userDao();
@@ -36,6 +38,7 @@ public class UserRepository {
         this.userMedDao = db.userMedDao();
         this.labResultDao = db.labResultDao();
         this.referentResultDao = db.referentResultDao();
+        this.symptomLabLinkDao = db.symptomLabLinkDao();
     } // Тук ще добавяме методи един по един
     public long insertUser(User user){
         return userDao.insertUser(user);
@@ -101,11 +104,11 @@ public class UserRepository {
     public  List<LabResultFullInfo> getLabResultsWithReference(int userId, String gender, int age){
         return labResultDao.getLabResultsWithReference(userId,gender,age);
     }
-    public User getUserByEmail(String email) {
+    public LiveData<User> getUserByEmail(String email) {
         return userDao.getUserByEmail(email);
     }
-    public int exists(int userId, int symptomId, String date) {
-        return userSymptomDao.exists(userId, symptomId, date);
+    public int exists(int userId, int symptomId) {
+        return userSymptomDao.exists(userId, symptomId);
     }
 
     public List<String> getAllSymptomDates(int userId){
@@ -117,7 +120,9 @@ public class UserRepository {
     public List<UserSymptomWithDetails> getLatestSymptoms(int userId) {
         return userSymptomDao.getLatestSymptoms(userId);
     }
-
+    public List<SymptomLabLink> getAllSymptomLabLinks() {
+        return symptomLabLinkDao.getAll();
+    }
 
 
 

@@ -16,7 +16,7 @@ import java.util.List;
 
 public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHolder> {
 
-    private final List<Medicine> medicines;
+    private List<Medicine> medicines;
     private final OnEditListener editListener;
     private final OnDeleteListener deleteListener;
 
@@ -29,6 +29,11 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHo
         this.medicines = medicines;
         this.editListener = editListener;
         this.deleteListener = deleteListener;
+    }
+
+    public void setMeds(List<Medicine> newMeds) {
+        this.medicines = newMeds;
+        notifyDataSetChanged();
     }
 
     @NonNull
@@ -52,7 +57,7 @@ public class MedicineAdapter extends RecyclerView.Adapter<MedicineAdapter.ViewHo
 
     @Override
     public int getItemCount() {
-        return medicines.size();
+        return medicines != null ? medicines.size() : 0;
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {

@@ -18,95 +18,74 @@ public class OptimizationSolver {
             List<MedSymptom> medSymptoms,
             List<MedLabEffect> medLabEffects
     ) {
-
         List<ScoredMedicine> scored = new ArrayList<>();
 
         for (Medicine m : meds) {
-
             int score = 0;
 
             // 1) Полза по симптоми
             score += scoreSymptoms(m, symptoms, medSymptoms);
 
-            // 2) Наказание по лабораторни резултати
-            int labPenalty = labPenalty(m, labs, medLabEffects);
-
-            if (labPenalty == Integer.MIN_VALUE) {
-                continue; // опасно лекарство → пропускаме
-            }
-
-            score += labPenalty;
+            // 2) Ефект върху лабораторни показатели
+            score += scoreLabs(m, labs, medLabEffects);
 
             scored.add(new ScoredMedicine(m, score));
         }
 
+        // Сортиране по най-висок резултат
         scored.sort((a, b) -> Integer.compare(b.score, a.score));
 
-        int limit = Math.min(3, scored.size());
         List<Medicine> result = new ArrayList<>();
+        int limit = Math.min(3, scored.size());
         for (int i = 0; i < limit; i++) {
-            result.add(scored.get(i).medicine);
+            if (scored.get(i).score > 0) { // Препоръчваме само ако има полза
+                result.add(scored.get(i).medicine);
+            }
         }
-
         return result;
     }
 
-    private static int scoreSymptoms(
-            Medicine m,
-            List<UserSymptomWithDetails> userSymptoms,
-            List<MedSymptom> medSymptoms
-    ) {
+    private static int scoreSymptoms(Medicine m, List<UserSymptomWithDetails> userSymptoms, List<MedSymptom> medSymptoms) {
         int score = 0;
-
         for (UserSymptomWithDetails us : userSymptoms) {
             for (MedSymptom ms : medSymptoms) {
                 if (ms.medId == m.medicineId && ms.symptomId == us.symptomId) {
-
-                    switch (ms.probability.toLowerCase()) {
-                        case "high": score += 3; break;
-                        case "medium": score += 2; break;
-                        case "low": score += 1; break;
-                    }
+                    String prob = ms.probability.toLowerCase();
+                    if (prob.equals("high") || prob.equals("treatment")) score += 5;
+                    else if (prob.equals("medium")) score += 3;
+                    else score += 1;
                 }
             }
         }
-
         return score;
     }
 
-    private static int labPenalty(
-            Medicine m,
-            List<LabResultFullInfo> labs,
-            List<MedLabEffect> medLabEffects
-    ) {
-        int penalty = 0;
-
+    private static int scoreLabs(Medicine m, List<LabResultFullInfo> labs, List<MedLabEffect> medLabEffects) {
+        int score = 0;
         for (LabResultFullInfo lab : labs) {
             for (MedLabEffect eff : medLabEffects) {
                 if (eff.medId == m.medicineId && eff.parameterId == lab.parameterId) {
+                    boolean isHigh = lab.value > lab.max;
+                    boolean isLow = lab.value < lab.min;
 
-                    if (lab.value > lab.max || lab.value < lab.min) {
-                        return Integer.MIN_VALUE; // опасно!
-                    }
+                    // Ако параметърът е ВИСОК и лекарството го НАМАЛЯВА -> БОНУС
+                    if (isHigh && eff.effect.equalsIgnoreCase("decrease")) score += 10;
+                    
+                    // Ако параметърът е НИСЪК и лекарството го УВЕЛИЧАВА -> БОНУС
+                    if (isLow && eff.effect.equalsIgnoreCase("increase")) score += 10;
 
-                    if (eff.effect.equalsIgnoreCase("increase")) penalty -= 2;
-                    if (eff.effect.equalsIgnoreCase("decrease")) penalty -= 1;
+                    // АКО ЛЕКАРСТВОТО ВЛОШАВА СЪСТОЯНИЕТО -> ГОЛЯМО НАКАЗАНИЕ
+                    if (isHigh && eff.effect.equalsIgnoreCase("increase")) score -= 20;
+                    if (isLow && eff.effect.equalsIgnoreCase("decrease")) score -= 20;
                 }
-
             }
         }
-
-        return penalty;
+        return score;
     }
 
     private static class ScoredMedicine {
         Medicine medicine;
         int score;
-
-        ScoredMedicine(Medicine m, int s) {
-            this.medicine = m;
-            this.score = s;
-        }
+        ScoredMedicine(Medicine m, int s) { this.medicine = m; this.score = s; }
     }
 }
-

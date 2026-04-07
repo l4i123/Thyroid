@@ -4,27 +4,25 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.example.thyroidsymptomcheck.R;
 import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
-import com.example.thyroidsymptomcheck.data.database.AppDatabase;
-import com.example.thyroidsymptomcheck.data.entities.User;
-
 
 public class HomeActivity extends AppCompatActivity {
 
     private UserViewModel userViewModel;
-    private AppDatabase db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
 
-        db = AppDatabase.getInstance(this);
-        userViewModel = new UserViewModel(db);
+        // Правилна инициализация чрез ViewModelProvider
+        userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
 
         int userId = getLoggedUserId();
 
@@ -34,44 +32,43 @@ public class HomeActivity extends AppCompatActivity {
             return;
         }
 
-        User user = userViewModel.getUser(userId);
+        // Бутони и навигация
+        setupButtons();
+
+        // Ако искаш да покажеш името на потребителя (по избор):
+        // За целта ще използваме getUserByEmail или ще добавим LiveData за ID
+        // Засега само оправяме грешката с нишките
+    }
+
+    private void setupButtons() {
         Button btnSymptoms = findViewById(R.id.btnSymptoms);
         btnSymptoms.setOnClickListener(v -> {
-            Intent i = new Intent(HomeActivity.this, SymptomsActivity.class);
-            startActivity(i);
+            startActivity(new Intent(HomeActivity.this, SymptomsActivity.class));
         });
+
         Button btnLabResult = findViewById(R.id.btnLabResults);
         btnLabResult.setOnClickListener(v -> {
-            Intent i = new Intent(HomeActivity.this, LabResultActivity.class);
-            startActivity(i);
+            startActivity(new Intent(HomeActivity.this, LabResultActivity.class));
         });
-                Button btnMedicine = findViewById(R.id.btnMedicines);
+
+        Button btnMedicine = findViewById(R.id.btnMedicines);
         btnMedicine.setOnClickListener(v -> {
-            Intent i = new Intent(HomeActivity.this, MedicineActivity.class);
-            startActivity(i);
+            startActivity(new Intent(HomeActivity.this, MedicineActivity.class));
         });
-        Button btn = findViewById(R.id.btnRecommendations);
 
-        btn.setOnClickListener(v -> {
-            Intent intent = new Intent(this, RecommendationActivity.class);
-            startActivity(intent);
+        Button btnRecommendations = findViewById(R.id.btnRecommendations);
+        btnRecommendations.setOnClickListener(v -> {
+            startActivity(new Intent(this, RecommendationActivity.class));
         });
+
         Button btnProfile = findViewById(R.id.btnProfile);
-
         btnProfile.setOnClickListener(v -> {
-            Intent intent = new Intent(this, ProfileActivity.class);
-            startActivity(intent);
+            startActivity(new Intent(this, ProfileActivity.class));
         });
-
-
-
-        // тук показваш името, пола, възрастта и т.н.
     }
 
     private int getLoggedUserId() {
         SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
-        return prefs.getInt("logged_user_id", -1);//Ако няма записан user → върни -1.
-        //ключ стойност
+        return prefs.getInt("logged_user_id", -1);
     }
-
 }

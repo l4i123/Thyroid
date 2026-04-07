@@ -1,6 +1,7 @@
 package com.example.thyroidsymptomcheck.data.database;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.room.Database;
@@ -8,63 +9,43 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-import com.example.thyroidsymptomcheck.data.dao.LabParameterDao;
-import com.example.thyroidsymptomcheck.data.dao.LabResultDao;
-import com.example.thyroidsymptomcheck.data.dao.MedLabEffectDao;
-import com.example.thyroidsymptomcheck.data.dao.MedSymptomDao;
-import com.example.thyroidsymptomcheck.data.dao.MedicineDao;
-import com.example.thyroidsymptomcheck.data.dao.SymptomDao;
-import com.example.thyroidsymptomcheck.data.dao.UserMedDao;
-import com.example.thyroidsymptomcheck.data.dao.UserSymptomDao;
-import com.example.thyroidsymptomcheck.data.dao.ReferentResultDao;
-import com.example.thyroidsymptomcheck.data.dao.UserDao;
-
-import com.example.thyroidsymptomcheck.data.entities.LabParameter;
-import com.example.thyroidsymptomcheck.data.entities.LabResult;
-import com.example.thyroidsymptomcheck.data.entities.MedLabEffect;
-import com.example.thyroidsymptomcheck.data.entities.MedSymptom;
-import com.example.thyroidsymptomcheck.data.entities.Medicine;
-import com.example.thyroidsymptomcheck.data.entities.ReferentResult;
-import com.example.thyroidsymptomcheck.data.entities.Symptom;
-import com.example.thyroidsymptomcheck.data.entities.User;
-import com.example.thyroidsymptomcheck.data.entities.UserMed;
-import com.example.thyroidsymptomcheck.data.entities.UserSymptom;
+import com.example.thyroidsymptomcheck.data.dao.*;
+import com.example.thyroidsymptomcheck.data.entities.*;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @Database(entities = {
-        User.class,
-        LabParameter.class,
-        LabResult.class,
-        Medicine.class,
-        MedLabEffect.class,
-        MedSymptom.class,
-        ReferentResult.class,
-        Symptom.class,
-        UserMed.class,
-        UserSymptom.class
-}, version =4)
+        User.class, LabParameter.class, LabResult.class, Medicine.class,
+        MedLabEffect.class, MedSymptom.class, ReferentResult.class,
+        Symptom.class, UserMed.class, UserSymptom.class, SymptomLabLink.class
+}, version = 15) // Вдигаме на 15 за пълно презареждане
 public abstract class AppDatabase extends RoomDatabase {
 
-    private static AppDatabase INSTANCE;
+    private static volatile AppDatabase INSTANCE;
 
-    public static synchronized AppDatabase getInstance(Context context) {
+    // Оптимизация: Един общ Executor за всички операции
+    public static final ExecutorService databaseExecutor = Executors.newFixedThreadPool(4);
+
+    public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
-            INSTANCE = Room.databaseBuilder(
-                            context.getApplicationContext(),
-                            AppDatabase.class,
-                            "thyroid_db"
-                    )
-                    .fallbackToDestructiveMigration()
-                    .allowMainThreadQueries()
-                    .addCallback(seedCallback)   // ← ВАЖНО!
-                    .build();
+            synchronized (AppDatabase.class) {
+                if (INSTANCE == null) {
+                    INSTANCE = Room.databaseBuilder(
+                                    context.getApplicationContext(),
+                                    AppDatabase.class,
+                                    "thyroid_db"
+                            )
+                            .fallbackToDestructiveMigration()
+                            .addCallback(seedCallback)
+                            .build();
+                }
+            }
         }
         return INSTANCE;
     }
 
-    // DAO-та
     public abstract UserDao userDao();
     public abstract UserSymptomDao userSymptomDao();
     public abstract UserMedDao userMedDao();
@@ -75,208 +56,176 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract MedSymptomDao medSymptomDao();
     public abstract LabParameterDao labParameterDao();
     public abstract SymptomDao symptomDao();
+    public abstract SymptomLabLinkDao symptomLabLinkDao();
 
-    // SEED CALLBACK – добавя начални симптоми при първо стартиране
     private static final RoomDatabase.Callback seedCallback = new RoomDatabase.Callback() {
         @Override
-        public void onCreate(@NonNull SupportSQLiteDatabase db) {
-            super.onCreate(db);
-
-            Executors.newSingleThreadExecutor().execute(() -> {
-
+        public void onOpen(@NonNull SupportSQLiteDatabase db) {
+            super.onOpen(db);
+            databaseExecutor.execute(() -> {
                 AppDatabase database = INSTANCE;
+                if (database == null) return;
 
-                // =====================
-                // SEED: SYMPTOMS
-                // =====================
-                String[] symptoms = {
-                        "Умора",
-                        "Студени крайници",
-                        "Косопад",
-                        "Суха кожа",
-                        "Запек",
-                        "Отслабване",
-                        "Надебеляване",
-                        "Учестено сърцебиене",
-                        "Тревожност"
-                };
+                try {
+                    // ПРОВЕРКА: Ако базата вече има симптоми, не пълним нищо
+                    if (!database.symptomDao().getAllSymptomsSync().isEmpty()) return;
 
-                for (String s : symptoms) {
-                    Symptom symptom = new Symptom();
-                    symptom.symptomName = s;
-                    database.symptomDao().insertSymptom(symptom);
+                    Log.d("AppDatabase", "Smart Seeding Started...");
+
+                    // 1. СИМПТОМИ С ОПИСАНИЯ
+                    addSymptom(database, "Умора", "Намалена енергия, често при хипотиреоидизъм.");
+                    addSymptom(database, "Студени крайници", "Забавен метаболизъм.");
+                    addSymptom(database, "Косопад", "Хормонален дисбаланс.");
+                    addSymptom(database, "Суха кожа", "Недостатъчни щитовидни хормони.");
+                    addSymptom(database, "Запек", "Забавена перисталтика.");
+                    addSymptom(database, "Отслабване", "Ускорен метаболизъм.");
+                    addSymptom(database, "Надебеляване", "Забавен метаболизъм.");
+                    addSymptom(database, "Учестено сърцебиене", "Хипертиреоидизъм.");
+                    addSymptom(database, "Тревожност", "Свръхактивна щитовидна жлеза.");
+                    addSymptom(database, "Безсъние", "Хормонален дисбаланс.");
+                    addSymptom(database, "Мускулни крампи", "Дефицит на магнезий.");
+                    addSymptom(database, "Слабост", "Електролитен дисбаланс.");
+                    addSymptom(database, "Главоболие", "Хормонални промени.");
+                    addSymptom(database, "Сухи очи", "Автоимунни процеси.");
+                    addSymptom(database, "Подуване на лице", "Хипотиреоидизъм.");
+
+                    List<Symptom> allS = database.symptomDao().getAllSymptomsSync();
+                    int fatigue = findId(allS, "Умора");
+                    int cold = findId(allS, "Студени крайници");
+                    int hair = findId(allS, "Косопад");
+                    int drySkin = findId(allS, "Суха кожа");
+                    int constipation = findId(allS, "Запек");
+                    int weightLoss = findId(allS, "Отслабване");
+                    int weightGain = findId(allS, "Надебеляване");
+                    int palpitations = findId(allS, "Учестено сърцебиене");
+                    int anxiety = findId(allS, "Тревожност");
+                    int cramps = findId(allS, "Мускулни крампи");
+                    int weakness = findId(allS, "Слабост");
+
+                    // 2. ЛАБОРАТОРНИ ПАРАМЕТРИ
+                    long tsh = insertLabParam(database, "TSH", "µIU/mL", "Тиреостимулиращ хормон.");
+                    long ft4 = insertLabParam(database, "FT4", "pmol/L", "Свободен тироксин.");
+                    long ft3 = insertLabParam(database, "FT3", "pmol/L", "Свободен трийодтиронин.");
+                    long totalT3 = insertLabParam(database, "Total T3", "nmol/L", "Общ трийодтиронин.");
+                    long totalT4 = insertLabParam(database, "Total T4", "nmol/L", "Общ тироксин.");
+                    long antiTPO = insertLabParam(database, "Anti-TPO", "IU/mL", "Антитела срещу TPO.");
+                    long antiTG = insertLabParam(database, "Anti-TG", "IU/mL", "Антитела срещу TG.");
+                    long vitD = insertLabParam(database, "Vitamin D", "ng/mL", "Витамин D 25-OH.");
+                    long calcium = insertLabParam(database, "Calcium", "mmol/L", "Калций.");
+                    long magnesium = insertLabParam(database, "Magnesium", "mmol/L", "Магнезий.");
+
+                    // 3. РЕФЕРЕНТНИ СТОЙНОСТИ
+                    // TSH
+                    insertRef(database, (int)tsh, "female", 18, 99, 0.4, 4.0);
+                    insertRef(database, (int)tsh, "male",   18, 99, 0.4, 4.0);
+
+                    // FT4
+                    insertRef(database, (int)ft4, "female", 18, 99, 12, 22);
+                    insertRef(database, (int)ft4, "male",   18, 99, 12, 22);
+
+                    // FT3
+                    insertRef(database, (int)ft3, "female", 18, 99, 3.1, 6.8);
+                    insertRef(database, (int)ft3, "male",   18, 99, 3.1, 6.8);
+
+                    // Total T3
+                    insertRef(database, (int)totalT3, "female", 18, 99, 1.2, 2.8);
+                    insertRef(database, (int)totalT3, "male",   18, 99, 1.1, 2.7);
+
+                    // Total T4
+                    insertRef(database, (int)totalT4, "female", 18, 99, 60, 120);
+                    insertRef(database, (int)totalT4, "male",   18, 99, 55, 110);
+
+                    // Anti-TPO
+                    insertRef(database, (int)antiTPO, "female", 18, 99, 0, 35);
+                    insertRef(database, (int)antiTPO, "male",   18, 99, 0, 35);
+
+                    // Anti-TG
+                    insertRef(database, (int)antiTG, "female", 18, 99, 0, 40);
+                    insertRef(database, (int)antiTG, "male",   18, 99, 0, 40);
+
+                    // Vitamin D
+                    insertRef(database, (int)vitD, "female", 18, 99, 30, 100);
+                    insertRef(database, (int)vitD, "male",   18, 99, 30, 100);
+
+                    // Calcium
+                    insertRef(database, (int)calcium, "female", 18, 99, 2.1, 2.6);
+                    insertRef(database, (int)calcium, "male",   18, 99, 2.1, 2.6);
+
+                    // Magnesium
+                    insertRef(database, (int)magnesium, "female", 18, 99, 0.65, 1.05);
+                    insertRef(database, (int)magnesium, "male",   18, 99, 0.70, 1.10);
+
+                    // 4. ЛЕКАРСТВА
+                    long levo = database.medicineDao().insertMedicine(new Medicine("Levothyroxine", "Синтетичен T4 хормон."));
+                    long thiamazole = database.medicineDao().insertMedicine(new Medicine("Thiamazole", "Тиреостатик."));
+                    long iodine = database.medicineDao().insertMedicine(new Medicine("Iodine", "Необходим за синтез на T3/T4."));
+                    long magSupplement = database.medicineDao().insertMedicine(new Medicine("Magnesium supplement", "Попълва магнезий."));
+                    long calciumSupplement = database.medicineDao().insertMedicine(new Medicine("Calcium supplement", "Попълва калций."));
+
+                    // Логика за OptimizationSolver (Лекарство -> Симптом)
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)levo, fatigue, "treatment"));
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)levo, weightGain, "treatment"));
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)thiamazole, palpitations, "treatment"));
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)magSupplement, cramps, "treatment"));
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)calciumSupplement, weakness, "treatment"));;
+
+                    // Лекарство -> Лаб ефект
+                    database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)levo, (int)tsh, "decrease"));
+                    database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)levo, (int)ft4, "increase"));
+                    database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)magSupplement, (int)magnesium, "increase"));
+                    database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)calciumSupplement, (int)calcium, "increase"));
+
+                    // 5. УМНИ ВРЪЗКИ (SYMPTOM -> LAB)
+                    addSymptomLabLink(database, fatigue, (int)tsh, "high");
+                    addSymptomLabLink(database, drySkin, (int)tsh, "high");
+                    addSymptomLabLink(database, cold, (int)tsh, "high");
+                    addSymptomLabLink(database, weightGain, (int)tsh, "high");
+
+                    addSymptomLabLink(database, weightLoss, (int)tsh, "low");
+                    addSymptomLabLink(database, palpitations, (int)ft3, "high");
+                    addSymptomLabLink(database, anxiety, (int)ft3, "high");
+
+                    addSymptomLabLink(database, fatigue, (int)vitD, "low");
+                    addSymptomLabLink(database, drySkin, (int)vitD, "low");
+
+                    addSymptomLabLink(database, cramps, (int)magnesium, "low");
+                    addSymptomLabLink(database, weakness, (int)calcium, "low");
+
+                    Log.d("AppDatabase", "Smart Seed Complete!");
+
+                } catch (Exception e) {
+                    Log.e("AppDatabase", "Error seeding database", e);
                 }
-
-                // Взимаме ID-тата
-                List<Symptom> allSymptoms = database.symptomDao().getAllSymptoms();
-
-                int fatigueId = 0, coldId = 0, hairId = 0, drySkinId = 0, constipationId = 0,
-                        weightLossId = 0, weightGainId = 0, palpitationsId = 0, anxietyId = 0;
-
-                for (Symptom s : allSymptoms) {
-                    switch (s.symptomName) {
-                        case "Умора": fatigueId = s.symptomId; break;
-                        case "Студени крайници": coldId = s.symptomId; break;
-                        case "Косопад": hairId = s.symptomId; break;
-                        case "Суха кожа": drySkinId = s.symptomId; break;
-                        case "Запек": constipationId = s.symptomId; break;
-                        case "Отслабване": weightLossId = s.symptomId; break;
-                        case "Надебеляване": weightGainId = s.symptomId; break;
-                        case "Учестено сърцебиене": palpitationsId = s.symptomId; break;
-                        case "Тревожност": anxietyId = s.symptomId; break;
-                    }
-                }
-
-                // =====================
-                // SEED: LAB PARAMETERS
-                // =====================
-                LabParameter p1 = new LabParameter();
-                p1.name = "TSH"; p1.unit = "µIU/mL";
-                p1.description = "Thyroid Stimulating Hormone";
-                database.labParameterDao().insertLabParameter(p1);
-
-                LabParameter p2 = new LabParameter();
-                p2.name = "FT4"; p2.unit = "pmol/L";
-                p2.description = "Free Thyroxine";
-                database.labParameterDao().insertLabParameter(p2);
-
-                LabParameter p3 = new LabParameter();
-                p3.name = "FT3"; p3.unit = "pmol/L";
-                p3.description = "Free Triiodothyronine";
-                database.labParameterDao().insertLabParameter(p3);
-
-                LabParameter p4 = new LabParameter();
-                p4.name = "Total T3"; p4.unit = "nmol/L";
-                p4.description = "Total Triiodothyronine";
-                database.labParameterDao().insertLabParameter(p4);
-
-                LabParameter p5 = new LabParameter();
-                p5.name = "Total T4"; p5.unit = "nmol/L";
-                p5.description = "Total Thyroxine";
-                database.labParameterDao().insertLabParameter(p5);
-
-                LabParameter p6 = new LabParameter();
-                p6.name = "Anti-TPO"; p6.unit = "IU/mL";
-                p6.description = "Anti Thyroid Peroxidase Antibodies";
-                database.labParameterDao().insertLabParameter(p6);
-
-                LabParameter p7 = new LabParameter();
-                p7.name = "Anti-TG"; p7.unit = "IU/mL";
-                p7.description = "Anti Thyroglobulin Antibodies";
-                database.labParameterDao().insertLabParameter(p7);
-
-                LabParameter p8 = new LabParameter();
-                p8.name = "Vitamin D"; p8.unit = "ng/mL";
-                p8.description = "Vitamin D 25-OH";
-                database.labParameterDao().insertLabParameter(p8);
-
-                LabParameter p9 = new LabParameter();
-                p9.name = "Calcium"; p9.unit = "mmol/L";
-                p9.description = "Calcium Level";
-                database.labParameterDao().insertLabParameter(p9);
-
-                LabParameter p10 = new LabParameter();
-                p10.name = "Magnesium"; p10.unit = "mmol/L";
-                p10.description = "Magnesium Level";
-                database.labParameterDao().insertLabParameter(p10);
-
-                // =====================
-                // SEED: REFERENT VALUES
-                // =====================
-                class RefInserter {
-                    void insert(int paramId, String gender, int minAge, int maxAge, double min, double max) {
-                        ReferentResult r = new ReferentResult();
-                        r.paramId = paramId;
-                        r.gender = gender;
-                        r.minAge = minAge;
-                        r.maxAge = maxAge;
-                        r.min = min;
-                        r.max = max;
-                        database.referentResultDao().insertReferentResult(r);
-                    }
-                }
-                RefInserter ref = new RefInserter();
-
-                ref.insert(1, "female", 18, 60, 0.4, 4.0);
-                ref.insert(1, "male", 18, 60, 0.3, 3.8);
-
-                ref.insert(2, "female", 18, 60, 12, 22);
-                ref.insert(2, "male", 18, 60, 10, 20);
-
-                ref.insert(3, "female", 18, 60, 3.1, 6.8);
-                ref.insert(3, "male", 18, 60, 3.0, 6.5);
-
-                ref.insert(4, "female", 18, 60, 1.2, 2.8);
-                ref.insert(4, "male", 18, 60, 1.1, 2.7);
-
-                ref.insert(5, "female", 18, 60, 60, 120);
-                ref.insert(5, "male", 18, 60, 55, 110);
-
-                ref.insert(6, "female", 18, 60, 0, 35);
-                ref.insert(6, "male", 18, 60, 0, 35);
-
-                ref.insert(7, "female", 18, 60, 0, 40);
-                ref.insert(7, "male", 18, 60, 0, 40);
-
-                ref.insert(8, "female", 18, 60, 20, 50);
-                ref.insert(8, "male", 18, 60, 20, 50);
-
-                ref.insert(9, "female", 18, 60, 2.1, 2.6);
-                ref.insert(9, "male", 18, 60, 2.1, 2.6);
-
-                ref.insert(10, "female", 18, 60, 0.65, 1.05);
-                ref.insert(10, "male", 18, 60, 0.70, 1.10);
-
-                // =====================
-                // SEED: MEDICINES
-                // =====================
-                Medicine m1 = new Medicine();
-                m1.medName = "Levothyroxine";
-                m1.description = "Синтетичен T4 хормон. Използва се при хипотиреоидизъм.";
-                long levothyroxineId = database.medicineDao().insertMedicine(m1);
-
-                Medicine m2 = new Medicine();
-                m2.medName = "Vitamin D";
-                m2.description = "Подпомага костите, имунитета и калциевия баланс.";
-                long vitaminDId = database.medicineDao().insertMedicine(m2);
-
-                Medicine m3 = new Medicine();
-                m3.medName = "Calcium";
-                m3.description = "Минерал, важен за нерви, мускули и кости.";
-                long calciumId = database.medicineDao().insertMedicine(m3);
-
-                Medicine m4 = new Medicine();
-                m4.medName = "Iodine";
-                m4.description = "Необходим за синтез на T3 и T4.";
-                long iodineId = database.medicineDao().insertMedicine(m4);
-
-                Medicine m5 = new Medicine();
-                m5.medName = "Magnesium";
-                m5.description = "Минерал, важен за нервната система и мускулите.";
-                long magnesiumId = database.medicineDao().insertMedicine(m5);
-
-                // =====================
-                // SEED: MED → SYMPTOM
-                // =====================
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(levothyroxineId, palpitationsId, "high"));
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(levothyroxineId, anxietyId, "medium"));
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(levothyroxineId, weightLossId, "medium"));
-
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(vitaminDId, fatigueId, "low"));
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(vitaminDId, drySkinId, "low"));
-
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(calciumId, constipationId, "medium"));
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(calciumId, fatigueId, "low"));
-
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(iodineId, palpitationsId, "medium"));
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(iodineId, anxietyId, "medium"));
-
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(magnesiumId, fatigueId, "low"));
-                database.medSymptomDao().insertMedSymptom(new MedSymptom(magnesiumId, coldId, "low"));
-
-
             });
         }
     };
 
+    private static void addSymptom(AppDatabase db, String name, String cause) {
+        Symptom s = new Symptom();
+        s.symptomName = name; s.possibleCause = cause;
+        db.symptomDao().insertSymptom(s);
+    }
+
+    private static int findId(List<Symptom> list, String name) {
+        for (Symptom s : list) { if (s.symptomName.equals(name)) return s.symptomId; }
+        return 0;
+    }
+
+    private static long insertLabParam(AppDatabase db, String name, String unit, String desc) {
+        LabParameter p = new LabParameter();
+        p.name = name; p.unit = unit; p.description = desc;
+        return db.labParameterDao().insertLabParameter(p);
+    }
+
+    private static void insertRef(AppDatabase db, int paramId, String gender, int minAge, int maxAge, double min, double max) {
+        ReferentResult r = new ReferentResult();
+        r.paramId = paramId; r.gender = gender; r.minAge = minAge; r.maxAge = maxAge; r.min = min; r.max = max;
+        db.referentResultDao().insertReferentResult(r);
+    }
+
+    private static void addSymptomLabLink(AppDatabase database, int symptomId, int paramId, String relation) {
+        SymptomLabLink link = new SymptomLabLink();
+        link.symptomId = symptomId; link.paramId = paramId; link.relation = relation;
+        database.symptomLabLinkDao().insert(link);
+    }
 }

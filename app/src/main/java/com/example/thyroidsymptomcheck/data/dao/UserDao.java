@@ -1,13 +1,14 @@
 package com.example.thyroidsymptomcheck.data.dao;
 
+import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
 import androidx.room.Update;
 import androidx.room.Delete;
 
+import com.example.thyroidsymptomcheck.data.entities.Symptom;
 import com.example.thyroidsymptomcheck.data.entities.User;
-import com.example.thyroidsymptomcheck.data.entities.UserSymptom;
 
 import java.util.List;
 @Dao
@@ -26,7 +27,10 @@ public interface UserDao {
     List<User> getUsersByGender(String gender);
     @Query("SELECT * FROM user WHERE surgery = 1")//връща дали е имало операция
     List<User> getUsersWithSurgery();
-    @Query("SELECT * FROM User WHERE email = :email LIMIT 1") User getUserByEmail(String email);//за логин
+    @Query("SELECT * FROM User WHERE email = :email LIMIT 1")
+    LiveData<User> getUserByEmail(String email);//за логин
+
+
 
 
 }

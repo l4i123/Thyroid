@@ -54,6 +54,7 @@ dependencies {//библиотеки
     implementation(libs.ui.graphics)
     implementation(libs.ui.tooling.preview)
     implementation(libs.material3) //ROOM SQLite
+    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
@@ -63,4 +64,5 @@ dependencies {//библиотеки
     annotationProcessor ("androidx.room:room-compiler:2.6.1")
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
+
 }

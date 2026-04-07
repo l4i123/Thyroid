@@ -9,10 +9,9 @@ import androidx.room.Delete;
 import com.example.thyroidsymptomcheck.data.entities.LabResult;
 import com.example.thyroidsymptomcheck.data.dto.LabResultWithParameter;
 import com.example.thyroidsymptomcheck.data.dto.LabResultFullInfo;
-import com.example.thyroidsymptomcheck.data.entities.ReferentResult;
-
 
 import java.util.List;
+
 @Dao
 public interface LabResultDao {
 
@@ -30,12 +29,17 @@ public interface LabResultDao {
 
     @Query("SELECT * FROM lab_results WHERE userId = :userId AND paramId = :paramId")
     List<LabResult> getResultsForUserByParameter(int userId, int paramId);
+
     @Query("SELECT lr.labId, lr.date, lr.value, lp.name, lp.unit " +
             "FROM lab_results AS lr " +
             "JOIN lab_parameter AS lp ON lr.paramId = lp.parameterId " +
             "WHERE lr.userId = :userId")
     List<LabResultWithParameter> getLabResultsWithDetails(int userId);
 
+    /**
+     * Връща САМО ПОСЛЕДНИТЕ въведени резултати за всеки параметър на потребителя.
+     * Използва подзаявка, за да намери максималното labId за всеки paramId.
+     */
     @Query("SELECT lr.labId, " +
             "lp.parameterId AS parameterId, " +
             "lr.userId AS userId, " +
@@ -51,7 +55,8 @@ public interface LabResultDao {
             "AND rr.gender = :gender " +
             "AND rr.minAge <= :age " +
             "AND rr.maxAge >= :age " +
-            "WHERE lr.userId = :userId")
+            "WHERE lr.userId = :userId " +
+            "AND lr.labId IN (SELECT MAX(labId) FROM lab_results WHERE userId = :userId GROUP BY paramId)")
     List<LabResultFullInfo> getLabResultsWithReference(int userId, String gender, int age );
 
 }

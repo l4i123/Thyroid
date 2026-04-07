@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:padding="16dp"
     tools:context=".UI.activity.LabResultActivity">
 
-    <!-- Бутона за добавяне на нов резултат -->
-
-    <!-- RecyclerView с preview -->
     <Button
         android:id="@+id/btnAddLabResult"
         android:layout_width="match_parent"
@@ -20,7 +16,15 @@
         android:id="@+id/recyclerLabResults"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/btnAddLabResult"
         android:layout_marginTop="12dp"
         tools:listitem="@layout/item_lab_result" />
 
-</LinearLayout>
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerInParent="true"
+        android:visibility="gone" />
+
+</RelativeLayout>

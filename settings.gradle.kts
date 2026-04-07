@@ -18,6 +18,14 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+
 
 rootProject.name = "ThyroidSymptomCheck"
 include(":app")

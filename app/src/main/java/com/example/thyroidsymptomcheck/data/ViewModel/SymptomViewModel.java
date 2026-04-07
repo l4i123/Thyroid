@@ -1,32 +1,32 @@
 package com.example.thyroidsymptomcheck.data.ViewModel;
 
-import androidx.lifecycle.ViewModel;
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
 
 import com.example.thyroidsymptomcheck.data.database.AppDatabase;
-import com.example.thyroidsymptomcheck.data.entities.MedSymptom;
 import com.example.thyroidsymptomcheck.data.entities.Symptom;
 import com.example.thyroidsymptomcheck.data.repository.SymptomRepository;
 
 import java.util.List;
 
-public class SymptomViewModel extends ViewModel {
+public class SymptomViewModel extends AndroidViewModel {
 
-    private final SymptomRepository repo;
+    private final LiveData<List<Symptom>> allSymptoms;
 
-    public SymptomViewModel(AppDatabase db) {
-        repo = new SymptomRepository(db);
+    public SymptomViewModel(@NonNull Application app) {
+        super(app);
+        AppDatabase db = AppDatabase.getInstance(app);
+        SymptomRepository repo = new SymptomRepository(db);
+        
+        // Сега директно взимаме LiveData от репозиторито. 
+        // Room автоматично ще обнови този списък веднага щом данните се появят в базата.
+        this.allSymptoms = repo.getAllSymptomsLiveData();
     }
 
-    public List<Symptom> getAllSymptoms() {
-        return repo.getAllSymptoms();
-    }
-    public List<MedSymptom> getSymptomsForMedicine(int medId){
-        return repo.getSymptomsForMedicine(medId);
-    }
-    public long insertSymptom(Symptom symptom){
-        return repo.insertSymptom(symptom);
-    }
-    public long insertMedSymptom(MedSymptom medSymptom){
-        return repo.insertMedSymptom(medSymptom);
+    public LiveData<List<Symptom>> getAllSymptoms() {
+        return allSymptoms;
     }
 }
