@@ -65,6 +65,10 @@ public class HomeActivity extends AppCompatActivity {
         btnProfile.setOnClickListener(v -> {
             startActivity(new Intent(this, ProfileActivity.class));
         });
+        Button btnReminders = findViewById(R.id.btnReminders); // Трябва да го добавиш в XML-а
+        btnReminders.setOnClickListener(v -> {
+            startActivity(new Intent(this, UserMedicationActivity.class));
+        });
     }
 
     private int getLoggedUserId() {

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Име на лекарство:"
+        android:textSize="14sp"
+        android:layout_marginBottom="4dp"/>
+
+    <AutoCompleteTextView
+        android:id="@+id/etMedNameInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Въведете или изберете..."
+        android:completionThreshold="1"
+        android:layout_marginBottom="16dp"/>
+
+    <EditText
+        android:id="@+id/etMedDose"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Доза (напр. 50 mg)"
+        android:inputType="text"
+        android:layout_marginBottom="16dp"/>
+
+    <Button
+        android:id="@+id/btnSelectTime"
+        style="?android:attr/spinnerStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Избери час за напомняне"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:id="@+id/tvSelectedTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Час: --:--"
+        android:textSize="16sp"
+        android:layout_gravity="center_horizontal"
+        android:textColor="#3F51B5"/>
+
+</LinearLayout>

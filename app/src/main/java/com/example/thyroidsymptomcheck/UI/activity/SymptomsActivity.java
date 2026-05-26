@@ -87,14 +87,14 @@ public class SymptomsActivity extends AppCompatActivity {
                 atLeastOneSelected = true;
                 int symptomId = (int) cb.getTag();
 
-                // Създаваме обекта за запис
                 UserSymptom us = new UserSymptom();
                 us.userId = userId;
                 us.symptomId = symptomId;
                 us.date = now;
 
-                // Записваме (UserViewModel вече работи асинхронно след нашата поправка)
+// 🔥 1) Запис в Room
                 userViewModel.insertUserSymptom(us);
+
             }
         }
 

@@ -17,8 +17,11 @@ import com.example.thyroidsymptomcheck.data.dto.LabResultFullInfo;
 import com.example.thyroidsymptomcheck.data.dto.UserSymptomWithDetails;
 import com.example.thyroidsymptomcheck.data.model.ConditionScore;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 
 public class HistoryActivity extends AppCompatActivity {
@@ -78,18 +81,32 @@ public class HistoryActivity extends AppCompatActivity {
             return;
         }
 
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+
         for (HistoryItem item : items) {
-            // ДАТА
+            // ФОРМАТИРАНЕ НА ДАТАТА
+            String displayDate = item.date;
+            try {
+                long ts = Long.parseLong(item.date);
+                displayDate = sdf.format(new Date(ts));
+            } catch (Exception e) {
+                // Ако не е число, оставяме оригиналния стринг
+            }
+
+            // ДАТА View
             TextView tvDate = new TextView(this);
-            tvDate.setText("ДАТА: " + item.date);
+            tvDate.setText("ЗАПИС ОТ: " + displayDate);
             tvDate.setTextSize(18);
             tvDate.setPadding(0, 30, 0, 10);
             tvDate.setTypeface(null, Typeface.BOLD);
+            tvDate.setTextColor(getResources().getColor(R.color.black));
             container.addView(tvDate);
 
             StringBuilder sb = new StringBuilder();
             if (item.score != null && item.score.score > 0) {
-                sb.append("АНАЛИЗ: ").append(item.score.condition).append(" (Оценка: ").append(item.score.score).append(")\n\n");
+                sb.append("АНАЛИЗ: ").append(MedicalReasoning.translateCondition(item.score.condition))
+                  .append("\nВЕРОЯТНОСТ: ").append(item.score.score >= 12 ? "Висока" : (item.score.score >= 6 ? "Средна" : "Ниска"))
+                  .append("\n\n");
             }
 
             sb.append("СИМПТОМИ:\n");
@@ -109,7 +126,7 @@ public class HistoryActivity extends AppCompatActivity {
                     sb.append(" • ").append(lab.name).append(": ").append(lab.value).append(" ").append(lab.unit).append("\n");
                 }
             }
-            sb.append("------------------------------------------");
+            sb.append("\n------------------------------------------");
 
             TextView tvDetails = new TextView(this);
             tvDetails.setText(sb.toString());

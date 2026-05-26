@@ -10,9 +10,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 
-import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
 import com.example.thyroidsymptomcheck.R;
+import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 public class LoginActivity extends AppCompatActivity {
 
     private EditText etEmail, etPassword;
@@ -24,7 +26,6 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
-        // Правилният начин за инициализация на ViewModel
         userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
 
         etEmail = findViewById(R.id.etEmail);
@@ -45,17 +46,27 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Наблюдаваме LiveData резултата от базата данни (асинхронно)
         userViewModel.getUserByEmail(email).observe(this, user -> {
+
             if (user == null) {
                 Toast.makeText(this, "Няма регистриран потребител с този email", Toast.LENGTH_SHORT).show();
-            } else if (!user.password.equals(password)) {
-                Toast.makeText(this, "Грешна парола", Toast.LENGTH_SHORT).show();
             } else {
-                // Успешен вход
-                saveLoggedUserId(user.userId);
-                goToHome();
+
+                String hashedInput = hashPassword(password, user.salt);
+
+                if (!hashedInput.equals(user.password)) {
+                    Toast.makeText(this, "Грешна парола", Toast.LENGTH_SHORT).show();
+                } else {
+
+                    // 🔥 Само локално — записваме userId
+                    saveLoggedUserId(user.userId);
+
+                    // 🔥 Продължаваме към Home
+                    goToHome();
+                }
             }
+
+            userViewModel.getUserByEmail(email).removeObservers(this);
         });
     }
 
@@ -73,5 +84,24 @@ public class LoginActivity extends AppCompatActivity {
     private void goToRegister() {
         Intent intent = new Intent(this, RegisterActivity.class);
         startActivity(intent);
+    }
+
+    private String hashPassword(String password, String salt) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            String text = password + salt;
+            byte[] hash = digest.digest(text.getBytes(StandardCharsets.UTF_8));
+
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

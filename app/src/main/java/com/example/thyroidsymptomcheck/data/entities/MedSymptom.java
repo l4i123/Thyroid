@@ -1,4 +1,5 @@
 package com.example.thyroidsymptomcheck.data.entities;
+
 import androidx.room.ForeignKey;
 import androidx.room.Entity;
 import androidx.room.Index;
@@ -26,12 +27,11 @@ public class MedSymptom {
     public int symptomId;
     public String probability;
 
-    public MedSymptom(long levothyroxineId, int palpitationsId, String high) {
+    public MedSymptom(int medId, int symptomId, String probability) {
         this.medId = medId;
         this.symptomId = symptomId;
         this.probability = probability;
     }
+    
     public MedSymptom() {} // Room-friendly empty constructor
-
 }
-

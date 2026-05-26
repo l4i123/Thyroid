@@ -20,10 +20,13 @@ import com.example.thyroidsymptomcheck.data.entities.User;
 import com.example.thyroidsymptomcheck.data.entities.UserMed;
 import com.example.thyroidsymptomcheck.data.entities.UserSymptom;
 import com.example.thyroidsymptomcheck.data.repository.UserRepository;
+import com.example.thyroidsymptomcheck.util.ReminderHelper;
 
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import java.util.function.LongConsumer;
 
 public class UserViewModel extends AndroidViewModel {
 
@@ -32,9 +35,11 @@ public class UserViewModel extends AndroidViewModel {
 
     private final LabParameterDao labParameterDao;
     private final LabResultDao labResultDao;
+    private final Application application;
 
     public UserViewModel(@NonNull Application app) {
         super(app);
+        this.application = app;
         AppDatabase db = AppDatabase.getInstance(app);
         repo = new UserRepository(db);
 
@@ -65,21 +70,33 @@ public class UserViewModel extends AndroidViewModel {
         executorService.execute(() -> repo.deleteUser(user));
     }
 
-    public void insertUserMed(UserMed userMed) {
-        executorService.execute(() -> repo.insertUserMed(userMed));
+    public void insertUserMed(UserMed userMed, String medName) {
+        executorService.execute(() -> {
+            long id = repo.insertUserMed(userMed);
+            if (userMed.isReminderEnabled && userMed.reminderTime != null) {
+                ReminderHelper.scheduleReminder(application, (int)id, medName, userMed.reminderTime);
+            }
+        });
+    }
+
+    public void updateUserMed(UserMed userMed, String medName) {
+        executorService.execute(() -> {
+            repo.updateUserMed(userMed);
+            if (userMed.isReminderEnabled && userMed.reminderTime != null) {
+                ReminderHelper.scheduleReminder(application, userMed.userMedId, medName, userMed.reminderTime);
+            } else {
+                ReminderHelper.cancelReminder(application, userMed.userMedId);
+            }
+        });
     }
 
     public void deleteUserMed(UserMed userMed) {
-        executorService.execute(() -> repo.deleteUserMed(userMed));
+        executorService.execute(() -> {
+            ReminderHelper.cancelReminder(application, userMed.userMedId);
+            repo.deleteUserMed(userMed);
+        });
     }
 
-    public List<UserMed> getMedsForUser(int userId) {
-        return repo.getMedsForUser(userId);
-    }
-
-    public List<UserMed> getUserMedication(int userId, int medicineId) {
-        return repo.getUserMedication(userId, medicineId);
-    }
 
     public List<UserMedWithDetails> getUserMedsWithDetails(int userId) {
         return repo.getUserMedsWithDetails(userId);
@@ -109,14 +126,24 @@ public class UserViewModel extends AndroidViewModel {
         return repo.getUserByEmail(email);
     }
 
-    public void insertUser(User user, Runnable onSuccess) {
+    // Дефинирай собствен интерфейс в края на файла или в нов файл за по-сигурно
+    public interface OnUserInsertedListener {
+        void onInserted(long id);
+    }
+
+    // В класа UserViewModel промени метода така:
+    public void insertUser(User user, OnUserInsertedListener callback) {
         executorService.execute(() -> {
-            repo.insertUser(user);
-            if (onSuccess != null) {
-                onSuccess.run();
+            long id = repo.insertUser(user);
+            // Задаваме ID-то обратно в обекта, за да е налично за Firebase
+            user.userId = (int) id;
+
+            if (callback != null) {
+                callback.onInserted(id);
             }
         });
     }
+
 
     public int exists(int userId, int symptomId) {
         return repo.exists(userId, symptomId);

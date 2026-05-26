@@ -8,10 +8,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="PLACEHOLDER" />
-                  <option name="mobileSdkAppId" value="" />
-                  <option name="projectId" value="" />
-                  <option name="projectNumber" value="" />
+                  <option name="appId" value="com.example.thyroidsymptomcheck" />
+                  <option name="mobileSdkAppId" value="1:684381060308:android:aa026130e10a7baf560f41" />
+                  <option name="projectId" value="thyroidsymptomcheck" />
+                  <option name="projectNumber" value="684381060308" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

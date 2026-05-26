@@ -20,10 +20,13 @@ public class UserMed {
     @PrimaryKey(autoGenerate = true)
     public int userMedId;
 
-    public int userId;   // FK към User
-    public int medicineId;    // FK към Medicine
+    public int userId;
+    public int medicineId;
 
-    public double dose;  // например 75 µg
+    public String dose;  // Променено на String за гъвкавост (напр. "50 mg")
     public String startDate;
-    public String endDate; // може да е null ако е ongoing
+    public String endDate;
+
+    public String reminderTime;
+    public boolean isReminderEnabled;
 }

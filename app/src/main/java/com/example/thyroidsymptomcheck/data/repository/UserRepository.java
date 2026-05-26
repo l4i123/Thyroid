@@ -39,7 +39,7 @@ public class UserRepository {
         this.labResultDao = db.labResultDao();
         this.referentResultDao = db.referentResultDao();
         this.symptomLabLinkDao = db.symptomLabLinkDao();
-    } // Тук ще добавяме методи един по един
+    }
     public long insertUser(User user){
         return userDao.insertUser(user);
     }
@@ -50,7 +50,7 @@ public class UserRepository {
         return userDao.deleteUser(user);
     }
     public List<User> getAllUsers(){
-        return userDao.getAllUsers();//може и да не ми трябва но за всеки случай
+        return userDao.getAllUsers();
     }
 
     public List<LabResult> getResultsForUserByParameter(int userId, int paramId){
@@ -74,15 +74,12 @@ public class UserRepository {
     public long insertUserMed(UserMed userMed) {
         return userMedDao.insertUserMed(userMed);
     }
+    public int updateUserMed(UserMed userMed) {
+        return userMedDao.updateUserMed(userMed);
+    }
     public int deleteUserMed(UserMed userMed){
         return userMedDao.deleteUserMed(userMed);
     }
-    public List<UserMed> getMedsForUser(int userId){
-        return userMedDao.getMedsForUser(userId);
-    }
-   public List<UserMed>getUserMedication(int userId, int medicineId){
-        return userMedDao.getUserMedication(userId,medicineId);
-   }
   public   List<UserMedWithDetails> getUserMedsWithDetails(int userId){
         return  userMedDao.getUserMedsWithDetails(userId);
   }
@@ -123,7 +120,4 @@ public class UserRepository {
     public List<SymptomLabLink> getAllSymptomLabLinks() {
         return symptomLabLinkDao.getAll();
     }
-
-
-
 }

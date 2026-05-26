@@ -12,4 +12,6 @@ public class User {
     public String diagnosticType;
     public String email;
     public String password;
+    public String salt;
+
 }

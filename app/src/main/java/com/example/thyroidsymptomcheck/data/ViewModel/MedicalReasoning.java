@@ -8,131 +8,186 @@ import com.example.thyroidsymptomcheck.data.model.ConditionScore;
 import com.example.thyroidsymptomcheck.data.model.ConditionType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 public class MedicalReasoning {
 
-    public static List<ConditionScore> evaluate(List<UserSymptomWithDetails> symptoms, List<LabResultFullInfo> labs) {
-        int hypo = 0, hyper = 0, vitD = 0, calcium = 0, magnesium = 0;
+    private static final Map<String, Map<ConditionType, Integer>> symptomWeights = new HashMap<>();
 
-        for (UserSymptomWithDetails s : symptoms) {
-            String name = s.symptomName.toLowerCase();
-            if (name.contains("суха кожа")) hypo += 2;
-            if (name.contains("запек")) hypo += 2;
-            if (name.contains("умора")) { hypo += 1; vitD += 1; }
-            if (name.contains("надебеляване")) hypo += 2;
-            if (name.contains("студени крайници")) hypo += 1;
-            if (name.contains("учестено сърцебиене")) hyper += 2;
-            if (name.contains("тревожност")) hyper += 1;
-            if (name.contains("отслабване")) hyper += 2;
-            if (name.contains("крампи") || name.contains("спазми")) magnesium += 2;
+    static {
+        // Синхронизирано с AppDatabase (български имена)
+        
+        // Хипотиреоидизъм
+        add("умора", ConditionType.HYPOTHYROIDISM, 1);
+        add("студени крайници", ConditionType.HYPOTHYROIDISM, 1);
+        add("косопад", ConditionType.HYPOTHYROIDISM, 1);
+        add("суха кожа", ConditionType.HYPOTHYROIDISM, 2);
+        add("запек", ConditionType.HYPOTHYROIDISM, 2);
+        add("надебеляване", ConditionType.HYPOTHYROIDISM, 2);
+        add("подуване на лице", ConditionType.HYPOTHYROIDISM, 2);
+
+        // Хипертиреоидизъм
+        add("отслабване", ConditionType.HYPERTHYROIDISM, 2);
+        add("учестено сърцебиене", ConditionType.HYPERTHYROIDISM, 2);
+        add("тревожност", ConditionType.HYPERTHYROIDISM, 1);
+        add("безсъние", ConditionType.HYPERTHYROIDISM, 1);
+        add("треперене", ConditionType.HYPERTHYROIDISM, 2);
+        add("изпотяване", ConditionType.HYPERTHYROIDISM, 2);
+
+        // Магнезий
+        add("мускулни крампи", ConditionType.MAGNESIUM_DEFICIENCY, 2);
+        add("крампи", ConditionType.MAGNESIUM_DEFICIENCY, 2);
+        add("безсъние", ConditionType.MAGNESIUM_DEFICIENCY, 2);
+        add("нервност", ConditionType.MAGNESIUM_DEFICIENCY, 1);
+
+        // Витамин D
+        add("умора", ConditionType.VITAMIN_D_DEFICIENCY, 1);
+        add("депресия", ConditionType.VITAMIN_D_DEFICIENCY, 2);
+        add("болки в кости", ConditionType.VITAMIN_D_DEFICIENCY, 2);
+        add("суха кожа", ConditionType.VITAMIN_D_DEFICIENCY, 1);
+
+        // Калций
+        add("слабост", ConditionType.CALCIUM_DEFICIENCY, 2);
+    }
+
+    private static void add(String symptom, ConditionType type, int weight) {
+        symptomWeights
+                .computeIfAbsent(symptom.toLowerCase(), k -> new HashMap<>())
+                .put(type, weight);
+    }
+
+    public static List<ConditionScore> evaluate(List<UserSymptomWithDetails> symptoms,
+                                                List<LabResultFullInfo> labs) {
+
+        Map<ConditionType, Integer> scores = new HashMap<>();
+        for (ConditionType type : ConditionType.values()) {
+            scores.put(type, 0);
         }
 
+        // 🧠 Симптоми
+        for (UserSymptomWithDetails s : symptoms) {
+            if (s.symptomName == null) continue;
+            String name = s.symptomName.toLowerCase();
+
+            for (Map.Entry<String, Map<ConditionType, Integer>> entry : symptomWeights.entrySet()) {
+                if (name.contains(entry.getKey())) {
+                    for (Map.Entry<ConditionType, Integer> weightEntry : entry.getValue().entrySet()) {
+                        ConditionType type = weightEntry.getKey();
+                        Integer current = scores.get(type);
+                        if (current != null) {
+                            scores.put(type, current + weightEntry.getValue());
+                        }
+                    }
+                }
+            }
+
+            // ❗ Penalties (Наказания за несъвместими симптоми)
+            if (name.contains("надебеляване")) {
+                Integer sHyp = scores.get(ConditionType.HYPERTHYROIDISM);
+                if (sHyp != null) scores.put(ConditionType.HYPERTHYROIDISM, sHyp - 2);
+            }
+            if (name.contains("отслабване")) {
+                Integer sHypo = scores.get(ConditionType.HYPOTHYROIDISM);
+                if (sHypo != null) scores.put(ConditionType.HYPOTHYROIDISM, sHypo - 2);
+            }
+        }
+
+        // 🧪 Лаборатории
         for (LabResultFullInfo lab : labs) {
+            if (lab.name == null) continue;
             String param = lab.name.toUpperCase();
             boolean low = lab.value < lab.min;
             boolean high = lab.value > lab.max;
 
             if (param.equals("TSH")) {
-                if (high) hypo += 4;
-                if (low) hyper += 4;
+                if (high) increment(scores, ConditionType.HYPOTHYROIDISM, 3);
+                if (low) increment(scores, ConditionType.HYPERTHYROIDISM, 3);
+            } else if (param.equals("FT4")) {
+                if (low) increment(scores, ConditionType.HYPOTHYROIDISM, 3);
+                if (high) increment(scores, ConditionType.HYPERTHYROIDISM, 3);
+            } else if (param.equals("FT3")) {
+                if (high) increment(scores, ConditionType.HYPERTHYROIDISM, 3);
+            } else if (param.equals("ANTI-TPO") || param.equals("ANTI-TG")) {
+                if (high) increment(scores, ConditionType.HYPOTHYROIDISM, 2);
+            } else if (param.contains("VITAMIN D")) {
+                if (low) increment(scores, ConditionType.VITAMIN_D_DEFICIENCY, 4);
+            } else if (param.equals("CALCIUM")) {
+                if (low) increment(scores, ConditionType.CALCIUM_DEFICIENCY, 4);
+            } else if (param.equals("MAGNESIUM")) {
+                if (low) increment(scores, ConditionType.MAGNESIUM_DEFICIENCY, 4);
             }
-            if (param.equals("FT4")) {
-                if (low) hypo += 4;
-                if (high) hyper += 4;
-            }
-            if (param.equals("VITAMIN D") && low) vitD += 4;
-            if (param.equals("CALCIUM") && low) calcium += 4;
-            if (param.equals("MAGNESIUM") && low) magnesium += 4;
         }
 
+        // 📊 Сортиране
         List<ConditionScore> result = new ArrayList<>();
-        result.add(new ConditionScore(ConditionType.HYPOTHYROIDISM, hypo));
-        result.add(new ConditionScore(ConditionType.HYPERTHYROIDISM, hyper));
-        result.add(new ConditionScore(ConditionType.VITAMIN_D_DEFICIENCY, vitD));
-        result.add(new ConditionScore(ConditionType.CALCIUM_DEFICIENCY, calcium));
-        result.add(new ConditionScore(ConditionType.MAGNESIUM_DEFICIENCY, magnesium));
+        for (Map.Entry<ConditionType, Integer> entry : scores.entrySet()) {
+            result.add(new ConditionScore(entry.getKey(), Math.max(0, entry.getValue())));
+        }
 
         result.sort((a, b) -> Integer.compare(b.score, a.score));
         return result;
     }
 
-    public static String explain(ConditionScore top, List<UserSymptomWithDetails> symptoms, List<LabResultFullInfo> labs, List<SymptomLabLink> links, List<Symptom> allSymptoms) {
-        if (top == null || top.score <= 2) return "Няма достатъчно изразени данни за конкретен анализ.";
+    private static void increment(Map<ConditionType, Integer> scores, ConditionType type, int val) {
+        Integer current = scores.get(type);
+        if (current != null) scores.put(type, current + val);
+    }
+
+    public static String explain(ConditionScore top,
+                                 List<UserSymptomWithDetails> symptoms,
+                                 List<LabResultFullInfo> labs,
+                                 List<SymptomLabLink> links,
+                                 List<Symptom> allSymptoms) {
+
+        if (top == null || top.score == 0) {
+            return "Няма достатъчно данни за категорично заключение.";
+        }
 
         StringBuilder sb = new StringBuilder();
         sb.append("АНАЛИЗ: ").append(translateCondition(top.condition)).append("\n");
-        sb.append("Вероятност: ").append(top.score > 10 ? "Висока" : "Средна").append("\n");
-        sb.append("------------------------------------------\n\n");
 
-        // 1. Директни доказателства за това състояние
-        sb.append("ОСНОВНИ АРГУМЕНТИ:\n");
-        boolean foundKeyLab = false;
-        for (LabResultFullInfo lab : labs) {
-            // Показваме само отклоненията, които са свързани с водещото състояние
-            if (isLabRelatedToCondition(lab, top.condition)) {
-                sb.append("• ").append(lab.name).append(" (").append(lab.value).append(")")
-                  .append(lab.value > lab.max ? " е над нормата" : " е под нормата")
-                  .append(", което е типичен маркер.\n");
-                foundKeyLab = true;
-            }
-        }
-        if (!foundKeyLab) sb.append("• Лабораторните резултати са в норма, състоянието се предполага само по симптоми.\n");
+        // 📊 Вероятност
+        String probability = top.score >= 12 ? "Висока" : (top.score >= 6 ? "Средна" : "Ниска");
+        sb.append("Вероятност: ").append(probability).append("\n\n");
+        sb.append("ОСНОВНИ ФАКТОРИ:\n");
 
-        // 2. Обяснение на твоите симптоми чрез резултатите
-        sb.append("\nВРЪЗКА СЪС СИМПТОМИТЕ:\n");
-        int count = 0;
+        // 🧠 Симптоми
         for (UserSymptomWithDetails s : symptoms) {
-            List<SymptomLabLink> related = links.stream().filter(l -> l.symptomId == s.symptomId).collect(Collectors.toList());
-            for (SymptomLabLink link : related) {
-                for (LabResultFullInfo lab : labs) {
-                    if (lab.parameterId == link.paramId && isAbnormalMatch(lab, link.relation)) {
-                        sb.append("• ").append(s.symptomName).append(" вероятно се дължи на ").append(lab.name).append(".\n");
-                        count++;
+            if (s.symptomName == null) continue;
+            String name = s.symptomName.toLowerCase();
+            boolean matched = false;
+            for (Map.Entry<String, Map<ConditionType, Integer>> entry : symptomWeights.entrySet()) {
+                if (name.contains(entry.getKey())) {
+                    Map<ConditionType, Integer> weights = entry.getValue();
+                    if (weights.containsKey(top.condition)) {
+                        matched = true;
+                        break;
                     }
                 }
             }
-            if (count >= 3) break; // Показваме само топ 3 най-важни връзки, за да не се трупат
-        }
-
-        // 3. Други отклонения (ако има такива, които не са свързани с основното)
-        StringBuilder otherLabs = new StringBuilder();
-        for (LabResultFullInfo lab : labs) {
-            if ((lab.value < lab.min || lab.value > lab.max) && !isLabRelatedToCondition(lab, top.condition)) {
-                otherLabs.append(lab.name).append(", ");
+            if (matched) {
+                sb.append("- Симптомът '").append(s.symptomName).append("' съответства на това състояние.\n");
             }
         }
-        if (otherLabs.length() > 0) {
-            sb.append("\nЗАБЕЛЕЖКА: Имате отклонения и при ").append(otherLabs.substring(0, otherLabs.length() - 2))
-              .append(", които може да изискват отделно внимание.\n");
+
+        // 🧪 Лаборатории
+        for (LabResultFullInfo lab : labs) {
+            boolean low = lab.value < lab.min;
+            boolean high = lab.value > lab.max;
+            if (high || low) {
+                sb.append("- ").append(lab.name).append(" е извън нормата (")
+                        .append(lab.value).append(" ").append(lab.unit != null ? lab.unit : "")
+                        .append("). Реф. граници: ").append(lab.min).append("-").append(lab.max).append("\n");
+            }
         }
 
         return sb.toString();
     }
 
-    private static boolean isLabRelatedToCondition(LabResultFullInfo lab, ConditionType type) {
-        String name = lab.name.toUpperCase();
-        boolean abnormal = lab.value < lab.min || lab.value > lab.max;
-        if (!abnormal) return false;
-
-        switch (type) {
-            case HYPOTHYROIDISM: return name.equals("TSH") || name.equals("FT4");
-            case HYPERTHYROIDISM: return name.equals("TSH") || name.equals("FT4") || name.equals("FT3");
-            case VITAMIN_D_DEFICIENCY: return name.contains("VITAMIN D");
-            case CALCIUM_DEFICIENCY: return name.contains("CALCIUM");
-            case MAGNESIUM_DEFICIENCY: return name.contains("MAGNESIUM");
-            default: return false;
-        }
-    }
-
-    private static boolean isAbnormalMatch(LabResultFullInfo lab, String relation) {
-        if (relation.equalsIgnoreCase("high")) return lab.value > lab.max;
-        if (relation.equalsIgnoreCase("low")) return lab.value < lab.min;
-        return false;
-    }
-
-    private static String translateCondition(ConditionType type) {
+    public static String translateCondition(ConditionType type) {
+        if (type == null) return "Неизвестно";
         switch (type) {
             case HYPOTHYROIDISM: return "ХИПОТИРЕОИДИЗЪМ";
             case HYPERTHYROIDISM: return "ХИПЕРТИРЕОИДИЗЪМ";

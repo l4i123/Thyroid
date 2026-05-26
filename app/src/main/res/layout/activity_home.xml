@@ -41,11 +41,18 @@
         android:layout_height="wrap_content"
         android:text="Профил"
         android:layout_marginTop="16dp"/>
+
     <Button
         android:id="@+id/btnRecommendations"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Анализ и препоръки" />
+        android:text="Анализ и препоръки"
+        android:layout_marginTop="16dp"/>
 
-
+    <Button
+        android:id="@+id/btnReminders"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Напомни" />
 </LinearLayout>

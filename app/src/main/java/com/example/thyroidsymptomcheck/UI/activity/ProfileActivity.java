@@ -15,8 +15,11 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.thyroidsymptomcheck.R;
+import com.example.thyroidsymptomcheck.UI.adapter.LabStatsAdapter;
 import com.example.thyroidsymptomcheck.data.ViewModel.MedicalReasoning;
 import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
 import com.example.thyroidsymptomcheck.data.dto.LabResultFullInfo;
@@ -34,6 +37,7 @@ import com.github.mikephil.charting.data.LineData;
 import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -44,8 +48,9 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView tvName, tvEmail, tvGender, tvAge, tvLastCondition, tvLastSymptoms;
     private ProgressBar progressBar;
     private Spinner spinnerStatsParam;
-    private TextView tvStatsContent;
-    private LineChart chartLabResults; // ← добавено поле
+    private RecyclerView rvLabStats;
+    private LabStatsAdapter labStatsAdapter;
+    private LineChart chartLabResults;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,8 +67,13 @@ public class ProfileActivity extends AppCompatActivity {
         tvLastSymptoms = findViewById(R.id.tvLastSymptoms);
         progressBar = findViewById(R.id.progressBar);
         spinnerStatsParam = findViewById(R.id.spinnerStatsParam);
-        tvStatsContent = findViewById(R.id.tvStatsContent);
-        chartLabResults = findViewById(R.id.chartLabResults); // ← инициализация
+        chartLabResults = findViewById(R.id.chartLabResults);
+
+        // Инициализация на RecyclerView за хоризонтална статистика
+        rvLabStats = findViewById(R.id.rvLabStats);
+        rvLabStats.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        labStatsAdapter = new LabStatsAdapter(new ArrayList<>());
+        rvLabStats.setAdapter(labStatsAdapter);
 
         Button btnHistory = findViewById(R.id.btnHistory);
         Button btnEdit = findViewById(R.id.btnEditProfile);
@@ -155,7 +165,7 @@ public class ProfileActivity extends AppCompatActivity {
                             @Override
                             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                                 LabParameter selected = params.get(position);
-                                loadStats(selected.parameterId);
+                                loadStats(selected.parameterId, selected.unit);
                                 loadChart(selected.parameterId);
                             }
 
@@ -164,12 +174,14 @@ public class ProfileActivity extends AppCompatActivity {
                         });
                     });
                 });
+
+
             });
         });
     }
 
 
-    private void loadStats(int paramId) {
+    private void loadStats(int paramId, String unit) {
         SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
         int userId = prefs.getInt("logged_user_id", -1);
 
@@ -177,17 +189,10 @@ public class ProfileActivity extends AppCompatActivity {
             List<LabResult> results = userViewModel.getStats(userId, paramId);
 
             runOnUiThread(() -> {
+                labStatsAdapter.updateData(results, unit);
                 if (results.isEmpty()) {
-                    tvStatsContent.setText("Няма данни за този параметър.");
-                    return;
+                    Toast.makeText(this, "Няма данни за този параметър.", Toast.LENGTH_SHORT).show();
                 }
-
-                StringBuilder sb = new StringBuilder("Хронология:\n\n");
-                for (LabResult r : results) {
-                    sb.append(r.date).append(" → ").append(r.value).append("\n");
-                }
-
-                tvStatsContent.setText(sb.toString());
             });
         });
     }

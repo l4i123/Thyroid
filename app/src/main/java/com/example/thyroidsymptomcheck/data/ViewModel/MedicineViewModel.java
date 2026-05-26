@@ -36,6 +36,11 @@ public class MedicineViewModel extends AndroidViewModel {
         });
     }
 
+    // Добавяме този метод, за да връщаме ID-то на новото лекарство
+    public long insertMedicineSync(Medicine m) {
+        return repo.insertMedicine(m);
+    }
+
     public void insertMedicine(Medicine m) {
         executorService.execute(() -> {
             repo.insertMedicine(m);

@@ -20,10 +20,12 @@ import java.util.concurrent.Executors;
         User.class, LabParameter.class, LabResult.class, Medicine.class,
         MedLabEffect.class, MedSymptom.class, ReferentResult.class,
         Symptom.class, UserMed.class, UserSymptom.class, SymptomLabLink.class
-}, version = 15) // Вдигаме на 15 за пълно презареждане
+}, version = 21) // Вдигаме на 18 за пълно презареждане
 public abstract class AppDatabase extends RoomDatabase {
 
+
     private static volatile AppDatabase INSTANCE;
+
 
     // Оптимизация: Един общ Executor за всички операции
     public static final ExecutorService databaseExecutor = Executors.newFixedThreadPool(4);
@@ -73,23 +75,33 @@ public abstract class AppDatabase extends RoomDatabase {
                     Log.d("AppDatabase", "Smart Seeding Started...");
 
                     // 1. СИМПТОМИ С ОПИСАНИЯ
-                    addSymptom(database, "Умора", "Намалена енергия, често при хипотиреоидизъм.");
-                    addSymptom(database, "Студени крайници", "Забавен метаболизъм.");
-                    addSymptom(database, "Косопад", "Хормонален дисбаланс.");
-                    addSymptom(database, "Суха кожа", "Недостатъчни щитовидни хормони.");
-                    addSymptom(database, "Запек", "Забавена перисталтика.");
-                    addSymptom(database, "Отслабване", "Ускорен метаболизъм.");
-                    addSymptom(database, "Надебеляване", "Забавен метаболизъм.");
-                    addSymptom(database, "Учестено сърцебиене", "Хипертиреоидизъм.");
+                    addSymptom(database, "Умора", "Намалена енергия, често при хипотиреоидизъм и дефицит на витамин D.");
+                    addSymptom(database, "Студени крайници", "Забавен метаболизъм при хипотиреоидизъм.");
+                    addSymptom(database, "Косопад", "Хормонален дисбаланс, често при хипотиреоидизъм.");
+                    addSymptom(database, "Суха кожа", "Недостатъчни щитовидни хормони или дефицит на витамин D.");
+                    addSymptom(database, "Запек", "Забавена перисталтика при хипотиреоидизъм.");
+                    addSymptom(database, "Надебеляване", "Забавен метаболизъм при хипотиреоидизъм.");
+                    addSymptom(database, "Подуване на лице", "Задържане на течности при хипотиреоидизъм.");
+
+                    addSymptom(database, "Отслабване", "Ускорен метаболизъм при хипертиреоидизъм.");
+                    addSymptom(database, "Учестено сърцебиене", "Повишена сърдечна активност при хипертиреоидизъм.");
                     addSymptom(database, "Тревожност", "Свръхактивна щитовидна жлеза.");
-                    addSymptom(database, "Безсъние", "Хормонален дисбаланс.");
+                    addSymptom(database, "Безсъние", "Хормонален дисбаланс или магнезиев дефицит.");
+                    addSymptom(database, "Треперене", "Повишена нервна възбудимост при хипертиреоидизъм.");
+                    addSymptom(database, "Изпотяване", "Повишен метаболизъм при хипертиреоидизъм.");
+
                     addSymptom(database, "Мускулни крампи", "Дефицит на магнезий.");
-                    addSymptom(database, "Слабост", "Електролитен дисбаланс.");
-                    addSymptom(database, "Главоболие", "Хормонални промени.");
-                    addSymptom(database, "Сухи очи", "Автоимунни процеси.");
-                    addSymptom(database, "Подуване на лице", "Хипотиреоидизъм.");
+                    addSymptom(database, "Нервност", "Често при магнезиев дефицит.");
+                    addSymptom(database, "Слабост", "Електролитен дисбаланс, често при калциев дефицит.");
+
+                    addSymptom(database, "Депресия", "Често при дефицит на витамин D.");
+                    addSymptom(database, "Болки в кости", "Нисък витамин D.");
+
+                    addSymptom(database, "Главоболие", "Може да е свързано с магнезиев дефицит.");
+                    addSymptom(database, "Сухи очи", "Възможен дефицит на витамин D или автоимунен процес.");
 
                     List<Symptom> allS = database.symptomDao().getAllSymptomsSync();
+
                     int fatigue = findId(allS, "Умора");
                     int cold = findId(allS, "Студени крайници");
                     int hair = findId(allS, "Косопад");
@@ -97,10 +109,24 @@ public abstract class AppDatabase extends RoomDatabase {
                     int constipation = findId(allS, "Запек");
                     int weightLoss = findId(allS, "Отслабване");
                     int weightGain = findId(allS, "Надебеляване");
+                    int faceSwelling = findId(allS, "Подуване на лице");
+
                     int palpitations = findId(allS, "Учестено сърцебиене");
                     int anxiety = findId(allS, "Тревожност");
+                    int insomnia = findId(allS, "Безсъние");
+                    int tremor = findId(allS, "Треперене");
+                    int sweating = findId(allS, "Изпотяване");
+
                     int cramps = findId(allS, "Мускулни крампи");
+                    int nervousness = findId(allS, "Нервност");
                     int weakness = findId(allS, "Слабост");
+
+                    int depression = findId(allS, "Депресия");
+                    int bonePain = findId(allS, "Болки в кости");
+
+// по желание
+                    int headache = findId(allS, "Главоболие");
+                    int dryEyes = findId(allS, "Сухи очи");
 
                     // 2. ЛАБОРАТОРНИ ПАРАМЕТРИ
                     long tsh = insertLabParam(database, "TSH", "µIU/mL", "Тиреостимулиращ хормон.");
@@ -180,16 +206,32 @@ public abstract class AppDatabase extends RoomDatabase {
                     addSymptomLabLink(database, drySkin, (int)tsh, "high");
                     addSymptomLabLink(database, cold, (int)tsh, "high");
                     addSymptomLabLink(database, weightGain, (int)tsh, "high");
+                    addSymptomLabLink(database, hair, (int)tsh, "high");
+                    addSymptomLabLink(database, constipation, (int)tsh, "high");
+                    addSymptomLabLink(database, faceSwelling, (int)tsh, "high");
+
 
                     addSymptomLabLink(database, weightLoss, (int)tsh, "low");
                     addSymptomLabLink(database, palpitations, (int)ft3, "high");
                     addSymptomLabLink(database, anxiety, (int)ft3, "high");
+                    addSymptomLabLink(database, tremor, (int)ft3, "high");
+                    addSymptomLabLink(database, sweating, (int)ft3, "high");
+                    addSymptomLabLink(database, hair, (int)ft4, "low");
+                    addSymptomLabLink(database, constipation, (int)ft4, "low");
 
                     addSymptomLabLink(database, fatigue, (int)vitD, "low");
                     addSymptomLabLink(database, drySkin, (int)vitD, "low");
+                    addSymptomLabLink(database, depression, (int)vitD, "low");
+                    addSymptomLabLink(database, bonePain, (int)vitD, "low");
+                    addSymptomLabLink(database, headache, (int)magnesium, "low");
+                    addSymptomLabLink(database, dryEyes, (int)vitD, "low");
 
+                    addSymptomLabLink(database, nervousness, (int)ft3, "high");
+                    addSymptomLabLink(database, nervousness, (int)magnesium, "low");
                     addSymptomLabLink(database, cramps, (int)magnesium, "low");
                     addSymptomLabLink(database, weakness, (int)calcium, "low");
+                    addSymptomLabLink(database, insomnia, (int)magnesium, "low");
+                    addSymptomLabLink(database, insomnia, (int)ft3, "high");
 
                     Log.d("AppDatabase", "Smart Seed Complete!");
 
@@ -207,8 +249,12 @@ public abstract class AppDatabase extends RoomDatabase {
     }
 
     private static int findId(List<Symptom> list, String name) {
-        for (Symptom s : list) { if (s.symptomName.equals(name)) return s.symptomId; }
-        return 0;
+        for (Symptom s : list) {
+            if (s.symptomName.equalsIgnoreCase(name)) {
+                return s.symptomId;
+            }
+        }
+        throw new RuntimeException("Symptom not found in DB: " + name);
     }
 
     private static long insertLabParam(AppDatabase db, String name, String unit, String desc) {
