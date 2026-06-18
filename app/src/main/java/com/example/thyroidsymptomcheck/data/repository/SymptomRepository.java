@@ -32,7 +32,7 @@ public class SymptomRepository {
     }
     
     public Symptom getSymptomById(int id){
-        // Обновихме името на метода, за да съответства на DAO-то
+
         return symptomDao.findSymptomById(id);
     }
     

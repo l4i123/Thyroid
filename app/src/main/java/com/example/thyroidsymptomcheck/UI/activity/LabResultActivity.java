@@ -61,12 +61,12 @@ public class LabResultActivity extends AppCompatActivity {
             return;
         }
 
-        // Наблюдаваме LiveData за параметрите
+        // Наблюдава LiveData за параметрите
         labViewModel.getAllParameters().observe(this, params -> {
             if (params != null) this.allParameters = params;
         });
 
-        // Наблюдаваме LiveData за резултатите
+        // Наблюдава LiveData за резултатите
         labViewModel.getLabResults().observe(this, results -> {
             if (progressBar != null) progressBar.setVisibility(View.GONE);
             if (results != null) {
@@ -81,7 +81,6 @@ public class LabResultActivity extends AppCompatActivity {
     }
 
     private void loadData() {
-        // ОПРАВЕНО: Винаги пипаме UI елементите в главната нишка
         runOnUiThread(() -> {
             if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
         });
@@ -115,6 +114,10 @@ public class LabResultActivity extends AppCompatActivity {
                         result.userId = userId;
                         result.paramId = selectedParam.parameterId;
                         result.value = Double.parseDouble(etValue.getText().toString());
+                        if (result.value < 0) {
+                            Toast.makeText(this, "Стойността не може да бъде отрицателна", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
                         result.date = String.valueOf(System.currentTimeMillis());
 
                         labViewModel.insertLabResult(result, this::loadData);

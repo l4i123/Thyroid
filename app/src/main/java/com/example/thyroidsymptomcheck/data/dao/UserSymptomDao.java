@@ -30,8 +30,7 @@ public interface UserSymptomDao {
             "JOIN symptom AS s ON us.symptomId = s.symptomId " +
             "WHERE us.userId = :userId")
     List<UserSymptomWithDetails> getUserSymptomsWithDetails(int userId);
-    /*@Query("SELECT COUNT(*) FROM user_symptom WHERE userId = :userId AND symptomId = :symptomId AND date = :date")
-    int exists(int userId, int symptomId, String date);*/
+
     @Query("SELECT COUNT(*) FROM user_symptom WHERE userId = :userId AND symptomId = :symptomId")
     int exists(int userId, int symptomId);
 

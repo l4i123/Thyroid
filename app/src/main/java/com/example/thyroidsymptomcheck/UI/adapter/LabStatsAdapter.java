@@ -50,7 +50,7 @@ public class LabStatsAdapter extends RecyclerView.Adapter<LabStatsAdapter.ViewHo
             SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
             displayDate = sdf.format(new Date(timestamp));
         } catch (NumberFormatException e) {
-            // Ако датата вече е във формат yyyy-MM-dd (от стара версия или seed), оставяме я така
+
         }
         
         holder.tvDate.setText(displayDate);

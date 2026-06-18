@@ -68,9 +68,7 @@ public class UserRepository {
     public List<User> getUsersByGender(String gender){
         return userDao.getUsersByGender(gender);
     }
-    public List<User> getUsersWithSurgery(){
-        return userDao.getUsersWithSurgery();
-    }
+
     public long insertUserMed(UserMed userMed) {
         return userMedDao.insertUserMed(userMed);
     }
@@ -104,6 +102,11 @@ public class UserRepository {
     public LiveData<User> getUserByEmail(String email) {
         return userDao.getUserByEmail(email);
     }
+
+    public User getUserByEmailSync(String email) {
+        return userDao.getUserByEmailSync(email);
+    }
+
     public int exists(int userId, int symptomId) {
         return userSymptomDao.exists(userId, symptomId);
     }

@@ -38,16 +38,7 @@ public class LabRepository {
         this.medLabEffectDao = db.medLabEffectDao();
         this.referentResultDao = db.referentResultDao();
 
-    }/*
-    public long insertLabParameter(LabParameter parameter){
-        return labParameterDao.insertLabParameter(parameter);
     }
-   public  int updateLabParameter(LabParameter parameter){
-        return labParameterDao.updateLabParameter(parameter);
-   }
-    public int deleteLabParameter(LabParameter parameter){
-        return labParameterDao.deleteLabParameter(parameter);
-    }*/
     public List<LabParameter> getAllParameters(){
         return labParameterDao.getAllParameters();
     }// да излизат всички като списък

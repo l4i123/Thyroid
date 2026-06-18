@@ -31,13 +31,7 @@ public class HomeActivity extends AppCompatActivity {
             finish();
             return;
         }
-
-        // Бутони и навигация
         setupButtons();
-
-        // Ако искаш да покажеш името на потребителя (по избор):
-        // За целта ще използваме getUserByEmail или ще добавим LiveData за ID
-        // Засега само оправяме грешката с нишките
     }
 
     private void setupButtons() {
@@ -65,7 +59,7 @@ public class HomeActivity extends AppCompatActivity {
         btnProfile.setOnClickListener(v -> {
             startActivity(new Intent(this, ProfileActivity.class));
         });
-        Button btnReminders = findViewById(R.id.btnReminders); // Трябва да го добавиш в XML-а
+        Button btnReminders = findViewById(R.id.btnReminders);
         btnReminders.setOnClickListener(v -> {
             startActivity(new Intent(this, UserMedicationActivity.class));
         });

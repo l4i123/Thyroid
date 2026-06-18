@@ -24,8 +24,9 @@ public interface MedicineDao {
     @Delete
     int deleteMedicine(Medicine medicine);
 
-    @Query("SELECT * FROM medicine")
+    @Query("SELECT * FROM Medicine")
     List<Medicine> getAllMedicines();
+
 
     @Query("SELECT * FROM medicine WHERE medicineId = :id")
     Medicine getMedicineById(int id);

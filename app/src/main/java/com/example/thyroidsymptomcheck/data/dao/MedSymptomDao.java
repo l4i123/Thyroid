@@ -25,5 +25,5 @@ public interface MedSymptomDao {
     List<MedSymptom> getMedicinesForSymptom(int symptomId);
 
     @Query("SELECT * FROM med_symptom")
-    List<MedSymptom> getAll();   // ← добавихме това
+    List<MedSymptom> getAll();
 }

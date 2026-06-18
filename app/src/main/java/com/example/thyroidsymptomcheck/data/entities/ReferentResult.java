@@ -16,9 +16,9 @@ public class ReferentResult {
     @PrimaryKey(autoGenerate = true)
     public int refResId;
 
-    public int paramId;   // FK към LabParameter
+    public int paramId;
 
-    public String gender; // "male" / "female"
+    public String gender;
     public int minAge;
     public int maxAge;
 

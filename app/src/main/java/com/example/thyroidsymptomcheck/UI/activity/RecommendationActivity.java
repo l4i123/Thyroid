@@ -20,27 +20,26 @@ public class RecommendationActivity extends AppCompatActivity {
     private TextView tvConditionSummary, tvMedsList, tvExplanation;
     private ProgressBar progressBar;
 
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_recommendation);
 
-        // UI елементи
         tvConditionSummary = findViewById(R.id.tvConditionSummary);
         tvMedsList = findViewById(R.id.tvMedsList);
         tvExplanation = findViewById(R.id.tvExplanation);
-        progressBar = findViewById(R.id.progressBar); // Увери се, че имаш такъв в layout-а
+        progressBar = findViewById(R.id.progressBar);
 
-        // Инициализация на ViewModel
+        progressBar.setVisibility(View.GONE);
+
         viewModel = new ViewModelProvider(this).get(RecommendationViewModel.class);
 
-        // Наблюдаване на резултата
         viewModel.getRecommendationResult().observe(this, result -> {
-            if (progressBar != null) progressBar.setVisibility(View.GONE);
+            progressBar.setVisibility(View.GONE);
             displayResult(result);
         });
 
-        // Стартиране на анализа
         loadDataAndRun();
     }
 
@@ -55,7 +54,7 @@ public class RecommendationActivity extends AppCompatActivity {
             return;
         }
 
-        if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
+        progressBar.setVisibility(View.VISIBLE);
         viewModel.runAnalysis(userId, gender, age);
     }
 

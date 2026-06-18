@@ -31,13 +31,34 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"/>
-        <EditText
-            android:id="@+id/etGender"
-            android:hint="Пол"
-            android:inputType="text"
+
+        <TextView
+            android:text="Пол"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textSize="16sp"/>
+
+        <RadioGroup
+            android:id="@+id/rgGender"
+            android:orientation="horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"/>
+            android:layout_marginTop="4dp">
+
+            <RadioButton
+                android:id="@+id/rbMale"
+                android:text="Мъж"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+
+            <RadioButton
+                android:id="@+id/rbFemale"
+                android:text="Жена"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"/>
+        </RadioGroup>
 
         <EditText
             android:id="@+id/etConfirmPassword"

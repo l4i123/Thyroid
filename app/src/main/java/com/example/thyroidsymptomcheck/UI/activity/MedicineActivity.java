@@ -33,6 +33,8 @@ public class MedicineActivity extends AppCompatActivity {
         setContentView(R.layout.activity_medicine);
 
         progressBar = findViewById(R.id.progressBar);
+        progressBar.setVisibility(View.GONE); // скрит по подразбиране
+
         recyclerView = findViewById(R.id.recyclerMedicines);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
 
@@ -41,18 +43,15 @@ public class MedicineActivity extends AppCompatActivity {
         adapter = new MedicineAdapter(new ArrayList<>(), this::showEditDialog, this::deleteMedicine);
         recyclerView.setAdapter(adapter);
 
-        if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
 
-        // Наблюдаваме LiveData - списъкът ще се обнови сам след запис/редакция
         viewModel.getAllMedicines().observe(this, meds -> {
-            if (progressBar != null) progressBar.setVisibility(View.GONE);
-            if (meds != null) {
-                adapter.setMeds(meds);
-            }
+            progressBar.setVisibility(View.GONE); // винаги го скриваме
+            adapter.setMeds(meds != null ? meds : new ArrayList<>());
         });
 
         findViewById(R.id.btnAddMedicine).setOnClickListener(v -> showAddDialog());
     }
+
 
     private void showAddDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);

@@ -1,5 +1,6 @@
 package com.example.thyroidsymptomcheck.data.entities;
 import androidx.room.Entity;
+import androidx.room.Index;
 import androidx.room.PrimaryKey;
 import androidx.room.ForeignKey;
 @Entity(
@@ -13,6 +14,10 @@ import androidx.room.ForeignKey;
                         parentColumns = "medicineId",
                         childColumns = "medicineId",
                         onDelete = ForeignKey.CASCADE)
+        },
+        indices = {
+                @Index("userId"),
+                @Index("medicineId")
         }
 )
 public class UserMed {
@@ -23,7 +28,7 @@ public class UserMed {
     public int userId;
     public int medicineId;
 
-    public String dose;  // Променено на String за гъвкавост (напр. "50 mg")
+    public String dose;
     public String startDate;
     public String endDate;
 

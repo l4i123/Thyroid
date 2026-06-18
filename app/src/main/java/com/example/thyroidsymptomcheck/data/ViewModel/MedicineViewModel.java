@@ -24,6 +24,7 @@ public class MedicineViewModel extends AndroidViewModel {
         AppDatabase db = AppDatabase.getInstance(application);
         repo = new MedicineRepository(db);
         refreshMedicines();
+
     }
 
     public LiveData<List<Medicine>> getAllMedicines() {

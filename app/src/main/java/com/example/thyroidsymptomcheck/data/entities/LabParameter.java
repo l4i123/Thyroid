@@ -8,9 +8,9 @@ import androidx.room.PrimaryKey;
 public class LabParameter {
 
     @PrimaryKey(autoGenerate = true)
-    public int parameterId;   // уникален идентификатор
+    public int parameterId;
 
-    public String name;       // TSH, FT4, Calcium
-    public String unit;       // µIU/mL, pmol/L, mg/dL
-    public String description; // кратко описание на показателя, примерно "Thyroid stimulating hormone"
+    public String name;
+    public String unit;
+    public String description;
 }

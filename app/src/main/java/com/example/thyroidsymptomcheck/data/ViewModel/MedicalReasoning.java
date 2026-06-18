@@ -17,8 +17,6 @@ public class MedicalReasoning {
     private static final Map<String, Map<ConditionType, Integer>> symptomWeights = new HashMap<>();
 
     static {
-        // Синхронизирано с AppDatabase (български имена)
-        
         // Хипотиреоидизъм
         add("умора", ConditionType.HYPOTHYROIDISM, 1);
         add("студени крайници", ConditionType.HYPOTHYROIDISM, 1);
@@ -49,7 +47,12 @@ public class MedicalReasoning {
         add("суха кожа", ConditionType.VITAMIN_D_DEFICIENCY, 1);
 
         // Калций
-        add("слабост", ConditionType.CALCIUM_DEFICIENCY, 2);
+        add("слабост", ConditionType.CALCIUM_DEFICIENCY, 1);
+        add("мускулни крампи", ConditionType.CALCIUM_DEFICIENCY, 2);
+        add("изтръпване", ConditionType.CALCIUM_DEFICIENCY, 3);
+        add("мравучкане", ConditionType.CALCIUM_DEFICIENCY, 3);
+        add("чупливи нокти", ConditionType.CALCIUM_DEFICIENCY, 2);
+        add("мускулни спазми", ConditionType.CALCIUM_DEFICIENCY, 3);
     }
 
     private static void add(String symptom, ConditionType type, int weight) {
@@ -66,7 +69,7 @@ public class MedicalReasoning {
             scores.put(type, 0);
         }
 
-        // 🧠 Симптоми
+        //  Симптоми
         for (UserSymptomWithDetails s : symptoms) {
             if (s.symptomName == null) continue;
             String name = s.symptomName.toLowerCase();
@@ -83,7 +86,7 @@ public class MedicalReasoning {
                 }
             }
 
-            // ❗ Penalties (Наказания за несъвместими симптоми)
+            // (Наказания за несъвместими симптоми)
             if (name.contains("надебеляване")) {
                 Integer sHyp = scores.get(ConditionType.HYPERTHYROIDISM);
                 if (sHyp != null) scores.put(ConditionType.HYPERTHYROIDISM, sHyp - 2);
@@ -94,9 +97,12 @@ public class MedicalReasoning {
             }
         }
 
-        // 🧪 Лаборатории
+        // Лаборатории
         for (LabResultFullInfo lab : labs) {
             if (lab.name == null) continue;
+            if (lab.value < 0) {
+                throw new IllegalArgumentException("Лабораторният резултат не може да бъде отрицателен: " + lab.name);
+            }
             String param = lab.name.toUpperCase();
             boolean low = lab.value < lab.min;
             boolean high = lab.value > lab.max;
@@ -114,13 +120,13 @@ public class MedicalReasoning {
             } else if (param.contains("VITAMIN D")) {
                 if (low) increment(scores, ConditionType.VITAMIN_D_DEFICIENCY, 4);
             } else if (param.equals("CALCIUM")) {
-                if (low) increment(scores, ConditionType.CALCIUM_DEFICIENCY, 4);
+                if (low) increment(scores, ConditionType.CALCIUM_DEFICIENCY, 5);
             } else if (param.equals("MAGNESIUM")) {
                 if (low) increment(scores, ConditionType.MAGNESIUM_DEFICIENCY, 4);
             }
         }
 
-        // 📊 Сортиране
+        //  Сортиране
         List<ConditionScore> result = new ArrayList<>();
         for (Map.Entry<ConditionType, Integer> entry : scores.entrySet()) {
             result.add(new ConditionScore(entry.getKey(), Math.max(0, entry.getValue())));
@@ -148,12 +154,12 @@ public class MedicalReasoning {
         StringBuilder sb = new StringBuilder();
         sb.append("АНАЛИЗ: ").append(translateCondition(top.condition)).append("\n");
 
-        // 📊 Вероятност
+        // Вероятност
         String probability = top.score >= 12 ? "Висока" : (top.score >= 6 ? "Средна" : "Ниска");
         sb.append("Вероятност: ").append(probability).append("\n\n");
         sb.append("ОСНОВНИ ФАКТОРИ:\n");
 
-        // 🧠 Симптоми
+        //  Симптоми
         for (UserSymptomWithDetails s : symptoms) {
             if (s.symptomName == null) continue;
             String name = s.symptomName.toLowerCase();
@@ -172,7 +178,7 @@ public class MedicalReasoning {
             }
         }
 
-        // 🧪 Лаборатории
+        //  Лаборатории
         for (LabResultFullInfo lab : labs) {
             boolean low = lab.value < lab.min;
             boolean high = lab.value > lab.max;

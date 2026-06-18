@@ -2,18 +2,7 @@ package com.example.thyroidsymptomcheck.UI.activity;
 
 import android.os.Bundle;
 import android.widget.EditText;
-import android.widget.Toast;
-
-import androidx.appcompat.app.AppCompatActivity;
-
-import com.example.thyroidsymptomcheck.R;
-import com.example.thyroidsymptomcheck.data.database.AppDatabase;
-import com.example.thyroidsymptomcheck.data.entities.User;
-
-
-
-import android.os.Bundle;
-import android.widget.EditText;
+import android.widget.RadioGroup;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -27,23 +16,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 
-import android.os.Bundle;
-import android.widget.EditText;
-import android.widget.Toast;
-
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.lifecycle.ViewModelProvider;
-
-import com.example.thyroidsymptomcheck.R;
-import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
-import com.example.thyroidsymptomcheck.data.entities.User;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 public class RegisterActivity extends AppCompatActivity {
 
-    private EditText etEmail, etPassword, etGender, etConfirm, etName, etAge;
+    private EditText etEmail, etPassword, etConfirm, etName, etAge;
+    private RadioGroup rgGender;
     private UserViewModel userViewModel;
 
     @Override
@@ -55,7 +31,7 @@ public class RegisterActivity extends AppCompatActivity {
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
-        etGender = findViewById(R.id.etGender);
+        rgGender = findViewById(R.id.rgGender);
         etConfirm = findViewById(R.id.etConfirmPassword);
         etName = findViewById(R.id.etName);
         etAge = findViewById(R.id.etAge);
@@ -69,9 +45,16 @@ public class RegisterActivity extends AppCompatActivity {
         String confirm = etConfirm.getText().toString().trim();
         String name = etName.getText().toString().trim();
         String ageStr = etAge.getText().toString().trim();
-        String gender = etGender.getText().toString().trim();
 
-        if (email.isEmpty() || pass.isEmpty() || name.isEmpty() || ageStr.isEmpty()) {
+        String gender = "";
+        int checkedId = rgGender.getCheckedRadioButtonId();
+        if (checkedId == R.id.rbMale) {
+            gender = "male";
+        } else if (checkedId == R.id.rbFemale) {
+            gender = "female";
+        }
+
+        if (email.isEmpty() || pass.isEmpty() || name.isEmpty() || ageStr.isEmpty() || gender.isEmpty()) {
             Toast.makeText(this, "Моля, попълнете всички полета", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -81,37 +64,33 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        userViewModel.getUserByEmail(email).observe(this, existingUser -> {
+        String finalGender = gender;
 
-            if (existingUser != null) {
-                Toast.makeText(this, "Този email вече е регистриран", Toast.LENGTH_SHORT).show();
-            } else {
+        // Използва се синхронна проверка
+        userViewModel.getUserByEmailSync(email, existingUser -> {
+            runOnUiThread(() -> {
+                if (existingUser != null) {
+                    Toast.makeText(this, "Този email вече е регистриран", Toast.LENGTH_SHORT).show();
+                } else {
+                    User user = new User();
+                    user.email = email;
 
-                User user = new User();
-                user.email = email;
+                    String salt = generateSalt();
+                    String hashed = hashPassword(pass, salt);
 
-                String salt = generateSalt();
-                String hashed = hashPassword(pass, salt);
+                    user.password = hashed;
+                    user.salt = salt;
+                    user.age = Integer.parseInt(ageStr);
+                    user.gender = finalGender;
 
-                user.password = hashed;
-                user.salt = salt;
-                user.age = Integer.parseInt(ageStr);
-                user.gender = gender;
-
-                userViewModel.insertUser(user, insertedId -> {
-
-                    // 🔥 Вече НЕ качваме към Firebase
-                    // 🔥 userId се пази само локално
-                    user.userId = (int) insertedId;
-
-                    runOnUiThread(() -> {
-                        Toast.makeText(this, "Успешна регистрация!", Toast.LENGTH_SHORT).show();
-                        finish();
+                    userViewModel.insertUser(user, insertedId -> {
+                        runOnUiThread(() -> {
+                            Toast.makeText(this, "Успешна регистрация!", Toast.LENGTH_SHORT).show();
+                            finish();
+                        });
                     });
-                });
-            }
-
-            userViewModel.getUserByEmail(email).removeObservers(this);
+                }
+            });
         });
     }
 

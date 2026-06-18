@@ -126,13 +126,6 @@
                 android:layout_height="wrap_content"
                 android:text="История на симптомите"/>
 
-            <Button
-                android:id="@+id/btnEditProfile"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Редакция на профил"/>
-
         </LinearLayout>
     </ScrollView>
 

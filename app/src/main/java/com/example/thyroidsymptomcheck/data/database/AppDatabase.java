@@ -1,6 +1,7 @@
 package com.example.thyroidsymptomcheck.data.database;
 
 import android.content.Context;
+import android.os.Build;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -20,32 +21,43 @@ import java.util.concurrent.Executors;
         User.class, LabParameter.class, LabResult.class, Medicine.class,
         MedLabEffect.class, MedSymptom.class, ReferentResult.class,
         Symptom.class, UserMed.class, UserSymptom.class, SymptomLabLink.class
-}, version = 21) // Вдигаме на 18 за пълно презареждане
+}, version = 23)
 public abstract class AppDatabase extends RoomDatabase {
-
-
     private static volatile AppDatabase INSTANCE;
 
 
-    // Оптимизация: Един общ Executor за всички операции
     public static final ExecutorService databaseExecutor = Executors.newFixedThreadPool(4);
 
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
-                    INSTANCE = Room.databaseBuilder(
-                                    context.getApplicationContext(),
-                                    AppDatabase.class,
-                                    "thyroid_db"
-                            )
-                            .fallbackToDestructiveMigration()
-                            .addCallback(seedCallback)
-                            .build();
+
+                    RoomDatabase.Builder<AppDatabase> builder =
+                            Room.databaseBuilder(
+                                            context.getApplicationContext(),
+                                            AppDatabase.class,
+                                            "thyroid_db"
+                                    )
+                                    .fallbackToDestructiveMigration()
+                                    .allowMainThreadQueries();
+
+
+                    if (!isRunningTest()) {
+                        builder.addCallback(seedCallback);
+                    }
+
+                    INSTANCE = builder.build();
                 }
             }
         }
         return INSTANCE;
+    }
+
+    public static boolean isRunningTest() {
+        return Build.FINGERPRINT.contains("robolectric")
+                || Build.FINGERPRINT.contains("generic")
+                || Build.FINGERPRINT.contains("sdk_gphone"); // ← ДОБАВИ ТОВА
     }
 
     public abstract UserDao userDao();
@@ -69,7 +81,7 @@ public abstract class AppDatabase extends RoomDatabase {
                 if (database == null) return;
 
                 try {
-                    // ПРОВЕРКА: Ако базата вече има симптоми, не пълним нищо
+                    //Ако базата вече има симптоми, не пълним нищо
                     if (!database.symptomDao().getAllSymptomsSync().isEmpty()) return;
 
                     Log.d("AppDatabase", "Smart Seeding Started...");
@@ -90,9 +102,13 @@ public abstract class AppDatabase extends RoomDatabase {
                     addSymptom(database, "Треперене", "Повишена нервна възбудимост при хипертиреоидизъм.");
                     addSymptom(database, "Изпотяване", "Повишен метаболизъм при хипертиреоидизъм.");
 
-                    addSymptom(database, "Мускулни крампи", "Дефицит на магнезий.");
+                    addSymptom(database, "Мускулни крампи", "Дефицит на магнезий или калций.");
                     addSymptom(database, "Нервност", "Често при магнезиев дефицит.");
                     addSymptom(database, "Слабост", "Електролитен дисбаланс, често при калциев дефицит.");
+                    addSymptom(database, "Изтръпване", "Може да е признак на калциев дефицит.");
+                    addSymptom(database, "Мравучкане", "Често усещане при ниски нива на калций.");
+                    addSymptom(database, "Чупливи нокти", "Възможен дефицит на калций.");
+                    addSymptom(database, "Мускулни спазми", "Често при сериозен дефицит на калций.");
 
                     addSymptom(database, "Депресия", "Често при дефицит на витамин D.");
                     addSymptom(database, "Болки в кости", "Нисък витамин D.");
@@ -120,11 +136,15 @@ public abstract class AppDatabase extends RoomDatabase {
                     int cramps = findId(allS, "Мускулни крампи");
                     int nervousness = findId(allS, "Нервност");
                     int weakness = findId(allS, "Слабост");
+                    int tingling = findId(allS, "Изтръпване");
+                    int prickling = findId(allS, "Мравучкане");
+                    int brittleNails = findId(allS, "Чупливи нокти");
+                    int muscleSpasms = findId(allS, "Мускулни спазми");
 
                     int depression = findId(allS, "Депресия");
                     int bonePain = findId(allS, "Болки в кости");
 
-// по желание
+
                     int headache = findId(allS, "Главоболие");
                     int dryEyes = findId(allS, "Сухи очи");
 
@@ -188,20 +208,22 @@ public abstract class AppDatabase extends RoomDatabase {
                     long magSupplement = database.medicineDao().insertMedicine(new Medicine("Magnesium supplement", "Попълва магнезий."));
                     long calciumSupplement = database.medicineDao().insertMedicine(new Medicine("Calcium supplement", "Попълва калций."));
 
-                    // Логика за OptimizationSolver (Лекарство -> Симптом)
+                    // Логика за OptimizationSolver
                     database.medSymptomDao().insertMedSymptom(new MedSymptom((int)levo, fatigue, "treatment"));
                     database.medSymptomDao().insertMedSymptom(new MedSymptom((int)levo, weightGain, "treatment"));
                     database.medSymptomDao().insertMedSymptom(new MedSymptom((int)thiamazole, palpitations, "treatment"));
                     database.medSymptomDao().insertMedSymptom(new MedSymptom((int)magSupplement, cramps, "treatment"));
-                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)calciumSupplement, weakness, "treatment"));;
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)calciumSupplement, weakness, "treatment"));
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)calciumSupplement, muscleSpasms, "treatment"));
+                    database.medSymptomDao().insertMedSymptom(new MedSymptom((int)calciumSupplement, tingling, "treatment"));
 
-                    // Лекарство -> Лаб ефект
+                    // Лекарство
                     database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)levo, (int)tsh, "decrease"));
                     database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)levo, (int)ft4, "increase"));
                     database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)magSupplement, (int)magnesium, "increase"));
                     database.medLabEffectDao().insertMedLabEffect(new MedLabEffect((int)calciumSupplement, (int)calcium, "increase"));
 
-                    // 5. УМНИ ВРЪЗКИ (SYMPTOM -> LAB)
+                    // 5. УМНИ ВРЪЗКИ
                     addSymptomLabLink(database, fatigue, (int)tsh, "high");
                     addSymptomLabLink(database, drySkin, (int)tsh, "high");
                     addSymptomLabLink(database, cold, (int)tsh, "high");
@@ -229,7 +251,13 @@ public abstract class AppDatabase extends RoomDatabase {
                     addSymptomLabLink(database, nervousness, (int)ft3, "high");
                     addSymptomLabLink(database, nervousness, (int)magnesium, "low");
                     addSymptomLabLink(database, cramps, (int)magnesium, "low");
+                    addSymptomLabLink(database, cramps, (int)calcium, "low");
                     addSymptomLabLink(database, weakness, (int)calcium, "low");
+                    addSymptomLabLink(database, tingling, (int)calcium, "low");
+                    addSymptomLabLink(database, prickling, (int)calcium, "low");
+                    addSymptomLabLink(database, brittleNails, (int)calcium, "low");
+                    addSymptomLabLink(database, muscleSpasms, (int)calcium, "low");
+
                     addSymptomLabLink(database, insomnia, (int)magnesium, "low");
                     addSymptomLabLink(database, insomnia, (int)ft3, "high");
 

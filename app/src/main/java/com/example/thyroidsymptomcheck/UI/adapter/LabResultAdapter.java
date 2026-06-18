@@ -76,7 +76,7 @@ public class LabResultAdapter extends RecyclerView.Adapter<LabResultAdapter.View
         String formattedDate = sdf.format(new Date(timestamp));
         holder.tvDate.setText("Дата: " + formattedDate);
 
-        // 🔥 Търсим предишен резултат за същия параметър
+        // Tърсим предишен резултат за същия параметър
         Double previousValue = null;
         for (int i = position + 1; i < results.size(); i++) {
             LabResultFullInfo older = results.get(i);
@@ -86,7 +86,7 @@ public class LabResultAdapter extends RecyclerView.Adapter<LabResultAdapter.View
             }
         }
 
-        // 🔥 Показваме стрелка
+        // Показваме стрелка
         if (previousValue == null) {
             holder.tvTrend.setText("–");
             holder.tvTrend.setTextColor(Color.GRAY);

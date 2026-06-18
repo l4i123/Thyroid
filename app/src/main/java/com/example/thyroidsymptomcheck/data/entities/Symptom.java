@@ -14,5 +14,5 @@ public class Symptom {
     public String symptomName;
 
     @ColumnInfo(name = "possibleCause")
-    public String possibleCause; // Променено на малка буква
+    public String possibleCause;
 }

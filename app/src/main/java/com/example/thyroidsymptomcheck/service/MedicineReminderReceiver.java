@@ -23,7 +23,6 @@ public class MedicineReminderReceiver extends BroadcastReceiver {
 
         showNotification(context, medName);
 
-        // Пренастройваме алармата за следващия ден (всекидневен прием)
         if (userMedId != -1 && time != null) {
             ReminderHelper.scheduleReminder(context, userMedId, medName, time);
         }

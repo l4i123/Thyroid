@@ -30,6 +30,7 @@ import com.example.thyroidsymptomcheck.data.entities.User;
 import com.example.thyroidsymptomcheck.data.model.ConditionScore;
 
 // MPAndroidChart imports
+import com.example.thyroidsymptomcheck.util.ReminderHelper;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.Entry;
@@ -69,21 +70,17 @@ public class ProfileActivity extends AppCompatActivity {
         spinnerStatsParam = findViewById(R.id.spinnerStatsParam);
         chartLabResults = findViewById(R.id.chartLabResults);
 
-        // Инициализация на RecyclerView за хоризонтална статистика
+        //RecyclerView за хоризонтална статистика
         rvLabStats = findViewById(R.id.rvLabStats);
         rvLabStats.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         labStatsAdapter = new LabStatsAdapter(new ArrayList<>());
         rvLabStats.setAdapter(labStatsAdapter);
 
         Button btnHistory = findViewById(R.id.btnHistory);
-        Button btnEdit = findViewById(R.id.btnEditProfile);
 
         loadProfileData();
 
         btnHistory.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
-        btnEdit.setOnClickListener(v ->
-                Toast.makeText(this, "Функцията за редакция ще бъде добавена скоро", Toast.LENGTH_SHORT).show()
-        );
     }
 
     private void loadProfileData() {
@@ -216,8 +213,7 @@ public class ProfileActivity extends AppCompatActivity {
                 for (int i = 0; i < results.size(); i++) {
                     LabResult r = results.get(i);
                     entries.add(new Entry(i, (float) r.value));
-                    labels.add(r.date);
-                }
+                    labels.add(ReminderHelper.formatDate(r.date));                }
 
                 LineDataSet dataSet = new LineDataSet(entries, "Стойности");
                 dataSet.setColor(Color.BLUE);

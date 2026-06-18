@@ -8,7 +8,6 @@ public class User {
     public int userId;
     public int age;
     public String gender;
-    public boolean surgery;
     public String diagnosticType;
     public String email;
     public String password;

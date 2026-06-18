@@ -81,7 +81,7 @@ public class RecommendationViewModel extends AndroidViewModel {
                     medLabEffects
             );
 
-            // 6) Обяснение (ОПРАВЕНО: Подаваме всички нужни параметри)
+            // 6) Обяснение за избраното лекарство
             List<SymptomLabLink> links = userRepository.getAllSymptomLabLinks();
             List<Symptom> allSymptoms = symptomRepository.getAllSymptomsSync();
             

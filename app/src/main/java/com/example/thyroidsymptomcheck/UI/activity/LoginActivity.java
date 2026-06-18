@@ -1,3 +1,4 @@
+
 package com.example.thyroidsymptomcheck.UI.activity;
 
 import android.content.Intent;
@@ -15,6 +16,7 @@ import com.example.thyroidsymptomcheck.data.ViewModel.UserViewModel;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+
 public class LoginActivity extends AppCompatActivity {
 
     private EditText etEmail, etPassword;
@@ -46,33 +48,32 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        userViewModel.getUserByEmail(email).observe(this, user -> {
-
-            if (user == null) {
-                Toast.makeText(this, "Няма регистриран потребител с този email", Toast.LENGTH_SHORT).show();
-            } else {
-
-                String hashedInput = hashPassword(password, user.salt);
-
-                if (!hashedInput.equals(user.password)) {
-                    Toast.makeText(this, "Грешна парола", Toast.LENGTH_SHORT).show();
+        // Използваме синхронна проверка в фонова нишка
+        userViewModel.getUserByEmailSync(email, user -> {
+            runOnUiThread(() -> {
+                if (user == null) {
+                    Toast.makeText(this, "Няма регистриран потребител с този email", Toast.LENGTH_SHORT).show();
                 } else {
-
-                    // 🔥 Само локално — записваме userId
-                    saveLoggedUserId(user.userId);
-
-                    // 🔥 Продължаваме към Home
-                    goToHome();
+                    String hashedInput = hashPassword(password, user.salt);
+                    if (hashedInput != null && hashedInput.equals(user.password)) {
+                        // Записваме всички нужни данни в SharedPreferences за ProfileActivity
+                        saveUserData(user.userId, user.gender, user.age);
+                        goToHome();
+                    } else {
+                        Toast.makeText(this, "Грешна парола", Toast.LENGTH_SHORT).show();
+                    }
                 }
-            }
-
-            userViewModel.getUserByEmail(email).removeObservers(this);
+            });
         });
     }
 
-    private void saveLoggedUserId(int userId) {
+    private void saveUserData(int userId, String gender, int age) {
         SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
-        prefs.edit().putInt("logged_user_id", userId).apply();
+        prefs.edit()
+                .putInt("logged_user_id", userId)
+                .putString("logged_user_gender", gender != null ? gender : "female")
+                .putInt("logged_user_age", age)
+                .apply();
     }
 
     private void goToHome() {
@@ -99,7 +100,6 @@ public class LoginActivity extends AppCompatActivity {
                 hexString.append(hex);
             }
             return hexString.toString();
-
         } catch (Exception e) {
             return null;
         }

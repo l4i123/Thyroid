@@ -8,5 +8,5 @@ public class SymptomLabLink {
 
     public int symptomId;
     public int paramId;      // към LabParameter
-    public String relation;  // "high", "low"
+    public String relation;
 }

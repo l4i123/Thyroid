@@ -148,7 +148,7 @@ public class UserMedicationActivity extends AppCompatActivity {
                         if (medDetails != null) um.userMedId = medDetails.userMedId;
                         um.userId = userId;
                         um.medicineId = medId;
-                        um.dose = doseStr; // ПРАВИЛНО: Вече е String
+                        um.dose = doseStr;
                         um.reminderTime = selectedTime;
                         um.isReminderEnabled = true;
 
@@ -170,7 +170,6 @@ public class UserMedicationActivity extends AppCompatActivity {
         um.userId = userId;
         um.medicineId = med.medicineId;
         um.dose = med.dose;
-        um.reminderTime = med.reminderTime;
         um.isReminderEnabled = isChecked;
 
         userViewModel.updateUserMed(um, med.medName);

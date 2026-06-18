@@ -21,8 +21,7 @@ public class SymptomViewModel extends AndroidViewModel {
         AppDatabase db = AppDatabase.getInstance(app);
         SymptomRepository repo = new SymptomRepository(db);
         
-        // Сега директно взимаме LiveData от репозиторито. 
-        // Room автоматично ще обнови този списък веднага щом данните се появят в базата.
+
         this.allSymptoms = repo.getAllSymptomsLiveData();
     }
 

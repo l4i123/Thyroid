@@ -1,5 +1,6 @@
 package com.example.thyroidsymptomcheck.data.repository;
 
+import androidx.lifecycle.LiveData;
 import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.Update;
@@ -25,6 +26,7 @@ public class MedicineRepository {
     private final MedLabEffectDao medLabEffectDao;
     private final MedSymptomDao medSymptomDao;
 
+
     public MedicineRepository(AppDatabase db) {
         this.medicineDao = db.medicineDao();
         this.medLabEffectDao = db.medLabEffectDao();
@@ -45,9 +47,10 @@ public class MedicineRepository {
     }
 
 
-    public List<Medicine> searchMedicinesByName(){
+    public List<Medicine> searchMedicinesByName() {
         return medicineDao.getAllMedicines();
     }
+
 
     public List<Medicine> searchMedicinesByName(String keyword){
         return medicineDao.searchMedicinesByName(keyword);

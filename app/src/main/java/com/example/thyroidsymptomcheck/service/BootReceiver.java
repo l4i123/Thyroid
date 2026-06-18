@@ -14,8 +14,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            // Когато телефонът се рестартира, всички аларми се изтриват.
-            // Тук ги възстановяваме от базата данни.
+
             AppDatabase.databaseExecutor.execute(() -> {
                 AppDatabase db = AppDatabase.getInstance(context);
                 List<UserMedWithDetails> activeReminders = db.userMedDao().getAllActiveReminders();

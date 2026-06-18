@@ -36,7 +36,7 @@ public class SymptomsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_symptoms);
 
-        // Взимаме userId веднага
+
         SharedPreferences prefs = getSharedPreferences("app_prefs", MODE_PRIVATE);
         userId = prefs.getInt("logged_user_id", -1);
 
@@ -49,11 +49,11 @@ public class SymptomsActivity extends AppCompatActivity {
         symptomContainer = findViewById(R.id.symptomContainer);
         btnSaveSymptoms = findViewById(R.id.btnSaveSymptoms);
 
-        // Инициализация на ViewModel-ите
+
         symptomViewModel = new ViewModelProvider(this).get(SymptomViewModel.class);
         userViewModel = new ViewModelProvider(this).get(UserViewModel.class);
 
-        // Наблюдаваме симптомите асинхронно
+
         symptomViewModel.getAllSymptoms().observe(this, symptoms -> {
             if (symptoms != null) {
                 displaySymptoms(symptoms);
@@ -64,12 +64,12 @@ public class SymptomsActivity extends AppCompatActivity {
     }
 
     private void displaySymptoms(List<Symptom> symptoms) {
-        symptomContainer.removeAllViews(); // Изчистваме старите, ако има такива
+        symptomContainer.removeAllViews();
         for (Symptom s : symptoms) {
             CheckBox cb = new CheckBox(this);
             cb.setText(s.symptomName);
             cb.setTextSize(18);
-            cb.setTag(s.symptomId); // Пазим ID-то на симптома
+            cb.setTag(s.symptomId);
             symptomContainer.addView(cb);
         }
     }
@@ -92,7 +92,6 @@ public class SymptomsActivity extends AppCompatActivity {
                 us.symptomId = symptomId;
                 us.date = now;
 
-// 🔥 1) Запис в Room
                 userViewModel.insertUserSymptom(us);
 
             }

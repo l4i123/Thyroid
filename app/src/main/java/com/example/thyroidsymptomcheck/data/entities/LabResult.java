@@ -17,8 +17,8 @@ public class LabResult {
     public int labId;
 
     public int userId;
-    public int paramId;   // FK към LabParameter
+    public int paramId;
     public String date;
-    public double value;  // стойност на TSH, FT4, Calcium...
+    public double value;
 }
 

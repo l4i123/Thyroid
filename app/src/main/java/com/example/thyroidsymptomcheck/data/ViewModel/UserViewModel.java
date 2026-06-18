@@ -26,8 +26,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import java.util.function.LongConsumer;
-
 public class UserViewModel extends AndroidViewModel {
 
     private final UserRepository repo;
@@ -58,6 +56,7 @@ public class UserViewModel extends AndroidViewModel {
     public List<LabResult> getStats(int userId, int paramId) {
         return labResultDao.getResultsForUserByParameter(userId, paramId);
     }
+
     public List<UserSymptomWithDetails> getUserSymptoms(int id) {
         return repo.getUserSymptomsWithDetails(id);
     }
@@ -74,7 +73,7 @@ public class UserViewModel extends AndroidViewModel {
         executorService.execute(() -> {
             long id = repo.insertUserMed(userMed);
             if (userMed.isReminderEnabled && userMed.reminderTime != null) {
-                ReminderHelper.scheduleReminder(application, (int)id, medName, userMed.reminderTime);
+                ReminderHelper.scheduleReminder(application, (int) id, medName, userMed.reminderTime);
             }
         });
     }
@@ -96,7 +95,6 @@ public class UserViewModel extends AndroidViewModel {
             repo.deleteUserMed(userMed);
         });
     }
-
 
     public List<UserMedWithDetails> getUserMedsWithDetails(int userId) {
         return repo.getUserMedsWithDetails(userId);
@@ -126,24 +124,32 @@ public class UserViewModel extends AndroidViewModel {
         return repo.getUserByEmail(email);
     }
 
-    // Дефинирай собствен интерфейс в края на файла или в нов файл за по-сигурно
+    public void getUserByEmailSync(String email, OnUserFoundListener listener) {
+        executorService.execute(() -> {
+            User user = repo.getUserByEmailSync(email);
+            if (listener != null) {
+                listener.onUserFound(user);
+            }
+        });
+    }
+
+    public interface OnUserFoundListener {
+        void onUserFound(User user);
+    }
+
     public interface OnUserInsertedListener {
         void onInserted(long id);
     }
 
-    // В класа UserViewModel промени метода така:
     public void insertUser(User user, OnUserInsertedListener callback) {
         executorService.execute(() -> {
             long id = repo.insertUser(user);
-            // Задаваме ID-то обратно в обекта, за да е налично за Firebase
             user.userId = (int) id;
-
             if (callback != null) {
                 callback.onInserted(id);
             }
         });
     }
-
 
     public int exists(int userId, int symptomId) {
         return repo.exists(userId, symptomId);
@@ -160,6 +166,4 @@ public class UserViewModel extends AndroidViewModel {
     public List<SymptomLabLink> getAllSymptomLabLinks() {
         return repo.getAllSymptomLabLinks();
     }
-
-
 }
